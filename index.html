@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>うちの子からのメッセージ｜わんこはかぞく × 那須ハイランドパーク</title>
+<meta name="description" content="ペットの写真をAIが読み取り、あなたへの気持ちをメッセージにします。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: 'Zen Maru Gothic', sans-serif;
+    background: linear-gradient(180deg, #fef9f3 0%, #fff5eb 30%, #fef3e2 70%, #fdecd4 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* ── Animations ── */
+  @keyframes floatUp {
+    0%   { opacity: 0; transform: translateY(0) rotate(0deg); }
+    10%  { opacity: 1; }
+    90%  { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-100vh) rotate(360deg); }
+  }
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes breathe {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.02); }
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.05); }
+  }
+  @keyframes barGrow {
+    from { width: 0%; }
+  }
+
+  /* ── Floating paws background ── */
+  .paw-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .paw-bg .p {
+    position: absolute; bottom: -40px; opacity: 0;
+    animation: floatUp var(--dur) ease-in-out var(--delay) infinite;
+  }
+
+  /* ── Screens ── */
+  .screen {
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 40px 24px; text-align: center;
+    position: relative; z-index: 1; animation: fadeInUp .6s ease-out;
+  }
+  .screen.active { display: flex; }
+
+  /* ── Common elements ── */
+  .back-btn {
+    position: absolute; top: 20px; left: 20px;
+    background: rgba(255,255,255,.7); border: none; border-radius: 12px;
+    padding: 8px 16px; cursor: pointer; font-family: inherit; font-size: 13px;
+    color: #8a7a6a; backdrop-filter: blur(8px);
+  }
+  .subtitle { font-size: 14px; color: #a08060; letter-spacing: 3px; margin-bottom: 6px; font-weight: 500; }
+  .title   { font-size: 26px; color: #5a4a3a; font-weight: 900; line-height: 1.4; margin-bottom: 12px; }
+  .desc    { font-size: 14px; color: #8a7a6a; line-height: 1.8; margin-bottom: 40px; max-width: 280px; }
+  .primary-btn {
+    font-family: inherit; font-size: 17px; font-weight: 700; color: #fff;
+    background: linear-gradient(135deg, #e76f51, #f4a261);
+    border: none; border-radius: 20px; padding: 18px 48px; cursor: pointer;
+    box-shadow: 0 6px 24px rgba(231,111,81,.35); letter-spacing: 1px;
+    transition: transform .15s;
+  }
+  .primary-btn:active { transform: scale(.96); }
+  .primary-btn:disabled { background: #d4c4b0; box-shadow: none; opacity: .6; cursor: default; }
+
+  .circle-img {
+    width: 100px; height: 100px; border-radius: 50%; overflow: hidden;
+    border: 4px solid #fff; box-shadow: 0 4px 20px rgba(0,0,0,.1);
+    margin: 0 auto 24px;
+  }
+  .circle-img img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* ── Welcome ── */
+  .logo-circle {
+    width: 88px; height: 88px; border-radius: 50%;
+    background: linear-gradient(135deg, #f4a261, #e76f51);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 20px; box-shadow: 0 8px 32px rgba(244,162,97,.3);
+    animation: breathe 3s ease-in-out infinite; font-size: 42px;
+  }
+  .footer-brand {
+    position: absolute; bottom: 24px; left: 0; right: 0; text-align: center;
+    font-size: 10px; color: #d4c4b0; letter-spacing: 1px;
+  }
+
+  /* ── Upload ── */
+  .upload-btn {
+    font-family: inherit; font-size: 16px; font-weight: 600; color: #e76f51;
+    background: #fff; border: 3px dashed #f4a261; border-radius: 24px;
+    padding: 32px 48px; cursor: pointer; transition: all .3s;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .upload-btn:hover { border-color: #e76f51; background: #fef9f3; }
+  .upload-hint {
+    margin-top: 32px; padding: 16px 20px; background: rgba(255,255,255,.6);
+    border-radius: 16px; max-width: 300px; font-size: 11px; color: #a08060; line-height: 1.7;
+  }
+
+  /* ── Name ── */
+  .name-input {
+    font-family: inherit; font-size: 18px; color: #5a4a3a;
+    background: #fff; border: 2px solid #e8d5c0; border-radius: 16px;
+    padding: 16px 24px; width: 100%; max-width: 300px; text-align: center; outline: none;
+    transition: border-color .3s;
+  }
+  .name-input:focus { border-color: #f4a261; }
+  .name-input::placeholder { color: #c4b09a; }
+
+  /* ── Analyzing ── */
+  .analyze-img {
+    width: 120px; height: 120px; border-radius: 50%; overflow: hidden;
+    border: 4px solid #f4a261; margin-bottom: 32px;
+    animation: pulse 2s ease-in-out infinite; box-shadow: 0 0 40px rgba(244,162,97,.3);
+  }
+  .analyze-img img { width: 100%; height: 100%; object-fit: cover; }
+  .spinner {
+    width: 48px; height: 48px; border: 3px solid #f5ebe0;
+    border-top-color: #e76f51; border-radius: 50%;
+    animation: spin 1s linear infinite; margin-bottom: 24px;
+  }
+
+  /* ── Result card ── */
+  .result-wrap { padding: 20px 16px 40px; width: 100%; max-width: 432px; margin: 0 auto; }
+  .result-wrap.active { display: block; min-height: auto; }
+  .card {
+    background: #fff; border-radius: 24px; overflow: hidden;
+    box-shadow: 0 8px 40px rgba(90,74,58,.12), 0 2px 8px rgba(90,74,58,.06);
+  }
+  .card-header {
+    background: linear-gradient(135deg, #fef3e2 0%, #fde8d0 50%, #f9d5b5 100%);
+    padding: 28px 24px 20px; text-align: center; position: relative;
+  }
+  .card-header .paw-deco { position: absolute; opacity: .12; }
+  .card-section { padding: 24px; }
+  .card-divider { height: 1px; background: linear-gradient(90deg, transparent, #e8d5c0, transparent); margin: 0 24px; }
+  .section-title { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 15px; color: #5a4a3a; font-weight: 700; }
+
+  /* Trait bars */
+  .trait { margin-bottom: 16px; }
+  .trait-label { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .trait-name { font-size: 13px; font-weight: 600; color: #5a4a3a; }
+  .trait-desc { font-size: 12px; color: #a08060; }
+  .trait-track { height: 10px; background: #f5ebe0; border-radius: 10px; overflow: hidden; }
+  .trait-bar {
+    height: 100%; border-radius: 10px;
+    background: linear-gradient(90deg, #f4a261, #e76f51);
+    animation: barGrow 1.2s cubic-bezier(.22,1,.36,1) forwards;
+    width: 0%;
+  }
+
+  /* Message bubble */
+  .msg-bubble {
+    background: #fef9f3; border-radius: 16px; padding: 20px;
+    border: 1px solid #f5ebe0; position: relative;
+  }
+  .msg-bubble .quote {
+    position: absolute; top: -6px; left: 20px;
+    font-size: 28px; line-height: 1; color: #e8c9a0; font-family: Georgia, serif;
+  }
+  .msg-bubble p { font-size: 15px; color: #5a4a3a; line-height: 1.9; }
+
+  .nasu-msg {
+    font-size: 14px; color: #7a6a5a; line-height: 1.8;
+    background: linear-gradient(135deg, #f0f7ee, #e8f0e5);
+    border-radius: 12px; padding: 16px 20px;
+  }
+
+  .card-footer {
+    background: #faf5ef; padding: 16px 24px; text-align: center;
+    border-top: 1px solid #f0e6d8;
+  }
+  .card-footer p:first-child { font-size: 11px; color: #b8a080; letter-spacing: 1px; margin-bottom: 4px; }
+  .card-footer p:last-child  { font-size: 10px; color: #ccc0a8; }
+
+  /* Action buttons */
+  .actions { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+  .share-btn {
+    font-family: inherit; font-size: 15px; font-weight: 600; color: #fff;
+    background: linear-gradient(135deg, #e76f51, #f4a261);
+    border: none; border-radius: 16px; padding: 16px 24px; cursor: pointer;
+    box-shadow: 0 4px 16px rgba(231,111,81,.3); transition: transform .15s;
+  }
+  .share-btn:active { transform: scale(.97); }
+  .reset-btn {
+    font-family: inherit; font-size: 14px; font-weight: 500; color: #a08060;
+    background: #fff; border: 2px solid #e8d5c0; border-radius: 16px;
+    padding: 14px 24px; cursor: pointer; transition: all .2s;
+  }
+  .reset-btn:hover { background: #fef9f3; border-color: #d4b896; }
+</style>
+</head>
+<body>
+
+<!-- Floating paws -->
+<div class="paw-bg" id="pawBg"></div>
+
+<!-- ===== 1. Welcome ===== -->
+<div class="screen active" id="scrWelcome">
+  <div class="logo-circle">🐕</div>
+  <p class="subtitle">わんこはかぞく</p>
+  <h1 class="title">うちの子からの<br>メッセージ</h1>
+  <p class="desc">ペットの写真をAIが読み取り<br>あなたへの気持ちをメッセージにします</p>
+  <button class="primary-btn" onclick="goTo('scrUpload')">🐾 はじめる</button>
+  <p style="font-size:11px;color:#c4b09a;margin-top:32px;letter-spacing:.5px">所要時間：約3分 ｜ 無料体験</p>
+  <div class="footer-brand">那須ハイランドパーク × AI Pet Reading</div>
+</div>
+
+<!-- ===== 2. Upload ===== -->
+<div class="screen" id="scrUpload">
+  <button class="back-btn" onclick="goTo('scrWelcome')">← もどる</button>
+  <span style="font-size:48px;margin-bottom:8px">📷</span>
+  <h2 style="font-size:22px;color:#5a4a3a;font-weight:700;margin-bottom:8px">ペットの写真を選んでね</h2>
+  <p style="font-size:13px;color:#8a7a6a;margin-bottom:36px;line-height:1.7">お顔がはっきり写っている写真がおすすめ</p>
+  <input type="file" accept="image/*" id="fileInput" style="display:none" onchange="handleFile(event)">
+  <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+    <span style="font-size:40px">🐶</span>
+    <span>写真をアップロード</span>
+    <span style="font-size:11px;color:#b8a080;font-weight:400">タップしてカメラロールから選択</span>
+  </button>
+  <div class="upload-hint">
+    💡 写真はAI解析のみに使用され、保存されません。<br>犬・猫・その他のペットに対応しています。
+  </div>
+</div>
+
+<!-- ===== 3. Name ===== -->
+<div class="screen" id="scrName">
+  <button class="back-btn" onclick="goTo('scrUpload')">← もどる</button>
+  <div class="circle-img" id="previewWrap"><img id="previewImg" src="" alt=""></div>
+  <h2 style="font-size:22px;color:#5a4a3a;font-weight:700;margin-bottom:8px">この子のお名前は？</h2>
+  <p style="font-size:13px;color:#8a7a6a;margin-bottom:32px">ニックネームでもOK！</p>
+  <input class="name-input" id="nameInput" type="text" placeholder="例：ポチ、ミケ、チョコ" maxlength="20"
+         onkeydown="if(event.key==='Enter')doAnalyze()">
+  <button class="primary-btn" style="margin-top:24px;font-size:16px;padding:16px 48px" id="analyzeBtn" onclick="doAnalyze()" disabled>
+    ✨ メッセージを受け取る
+  </button>
+</div>
+
+<!-- ===== 4. Analyzing ===== -->
+<div class="screen" id="scrAnalyze">
+  <div class="analyze-img"><img id="analyzeImg" src="" alt=""></div>
+  <div class="spinner"></div>
+  <p id="analyzeText" style="font-size:16px;color:#5a4a3a;font-weight:500;min-height:48px"></p>
+</div>
+
+<!-- ===== 5. Result ===== -->
+<div class="screen" id="scrResult" style="justify-content:flex-start;padding-top:20px">
+  <div class="result-wrap">
+    <div class="card">
+      <!-- header -->
+      <div class="card-header">
+        <svg class="paw-deco" style="top:16px;left:20px;width:24px;height:24px;transform:rotate(-20deg)" viewBox="0 0 40 40"><ellipse cx="20" cy="28" rx="10" ry="8" fill="#8B6914"/><circle cx="12" cy="16" r="5" fill="#8B6914"/><circle cx="28" cy="16" r="5" fill="#8B6914"/><circle cx="7" cy="24" r="4" fill="#8B6914"/><circle cx="33" cy="24" r="4" fill="#8B6914"/></svg>
+        <svg class="paw-deco" style="top:12px;right:24px;width:24px;height:24px;transform:rotate(15deg)" viewBox="0 0 40 40"><ellipse cx="20" cy="28" rx="10" ry="8" fill="#8B6914"/><circle cx="12" cy="16" r="5" fill="#8B6914"/><circle cx="28" cy="16" r="5" fill="#8B6914"/><circle cx="7" cy="24" r="4" fill="#8B6914"/><circle cx="33" cy="24" r="4" fill="#8B6914"/></svg>
+        <div class="circle-img" style="margin-bottom:12px"><img id="resultImg" src="" alt=""></div>
+        <h2 id="resultName" style="font-size:22px;color:#5a4a3a;font-weight:700;margin-bottom:4px"></h2>
+        <p id="resultDate" style="font-size:12px;color:#a08060;letter-spacing:1px"></p>
+      </div>
+      <!-- traits -->
+      <div class="card-section">
+        <div class="section-title"><span style="font-size:18px">🐾</span><span id="traitTitle"></span></div>
+        <div id="traitsContainer"></div>
+      </div>
+      <div class="card-divider"></div>
+      <!-- pet message -->
+      <div class="card-section">
+        <div class="section-title"><span style="font-size:18px">💌</span><span id="msgTitle"></span></div>
+        <div class="msg-bubble"><span class="quote">"</span><p id="petMsg"></p></div>
+      </div>
+      <div class="card-divider"></div>
+      <!-- nasu message -->
+      <div class="card-section">
+        <div class="section-title"><span style="font-size:18px">🏔️</span>今日の那須での思い出</div>
+        <p class="nasu-msg" id="nasuMsg"></p>
+      </div>
+      <!-- footer -->
+      <div class="card-footer">
+        <p>わんこはかぞく × 那須ハイランドパーク</p>
+        <p>AI Pet Reading Experience</p>
+      </div>
+    </div>
+    <!-- actions -->
+    <div class="actions">
+      <button class="share-btn" onclick="doShare()">📤 SNSでシェアする</button>
+      <button class="reset-btn" onclick="doReset()">🔄 もう一度やってみる</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── Data ── */
+const TRAITS = [
+  { trait:"甘えん坊度", descs:["控えめな甘えん坊","ちょっぴり甘えん坊","かなりの甘えん坊","究極の甘えん坊"] },
+  { trait:"冒険心",     descs:["おうち大好き派","ちょっと好奇心旺盛","探検家気質","根っからの冒険家"] },
+  { trait:"やさしさ",   descs:["クールビューティー","さりげない優しさ","包容力の塊","天使レベル"] },
+  { trait:"マイペース度",descs:["協調性バッチリ","ほどほどマイペース","我が道を行く","完全フリーダム"] },
+  { trait:"食いしん坊度",descs:["小食タイプ","普通に食べる子","食べるの大好き","永遠の食いしん坊"] },
+];
+const PET_MSGS = [
+  "いつもごはんをくれてありがとう。あなたのそばにいられるだけで、ぼくは世界一しあわせだよ。",
+  "おさんぽのとき、あなたが楽しそうにしてると、しっぽが止まらなくなるの。知ってた？",
+  "あなたがかなしい顔してるとき、そばにいることしかできないけど…それでもいい？",
+  "あなたの「ただいま」が、毎日いちばんのごほうびなんだ。",
+  "おひさまの下で一緒にお昼寝できる日が、いちばんしあわせ。",
+  "あなたのにおい、世界でいちばん安心するにおいだよ。",
+  "ときどきいたずらしちゃうけど、ぜんぶ「遊んで」のサインなの。ごめんね。",
+  "あなたが帰ってくるまでの時間、ちょっとだけ長く感じるんだ。",
+  "なでなでしてくれるとき、心の中で「大好き」って100回言ってるよ。",
+  "あなたと出会えたこと、ぼくの人生でいちばんのラッキーだったよ。",
+];
+const NASU_MSGS = [
+  "那須の風、気持ちよかったね！あなたと一緒だから、もっと特別だったよ。",
+  "今日の那須ハイランドパーク、最高の思い出になったね！またきたいな。",
+  "那須の自然の中で、あなたの笑顔がいちばんキラキラしてたよ。",
+  "今日ここで過ごした時間、ずっとずっと覚えてるからね。",
+  "那須の空気、おいしかったなぁ。あなたと深呼吸した瞬間が宝物。",
+  "ここで撮った写真、家族の宝物にしようね。",
+];
+
+let imageDataUrl = null;
+let petName = "";
+
+/* ── Helpers ── */
+function hash(s){ let h=0; for(let i=0;i<s.length;i++){h=((h<<5)-h)+s.charCodeAt(i);h|=0;} return Math.abs(h); }
+
+function goTo(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ── Floating paws ── */
+(function(){
+  const bg=document.getElementById('pawBg');
+  const svg='<svg viewBox="0 0 40 40"><ellipse cx="20" cy="28" rx="10" ry="8" fill="#d4a574" opacity=".2"/><circle cx="12" cy="16" r="5" fill="#d4a574" opacity=".2"/><circle cx="28" cy="16" r="5" fill="#d4a574" opacity=".2"/><circle cx="7" cy="24" r="4" fill="#d4a574" opacity=".2"/><circle cx="33" cy="24" r="4" fill="#d4a574" opacity=".2"/></svg>';
+  for(let i=0;i<8;i++){
+    const d=document.createElement('div');
+    d.className='p';
+    d.style.cssText=`left:${10+(i*12)%80}%;--delay:${i*.7}s;--dur:${6+(i%3)*2}s;animation-delay:var(--delay);animation-duration:var(--dur)`;
+    d.innerHTML=`<div style="width:${16+(i%3)*8}px;height:${16+(i%3)*8}px">${svg}</div>`;
+    bg.appendChild(d);
+  }
+})();
+
+/* ── File upload ── */
+function handleFile(e){
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=function(ev){
+    imageDataUrl=ev.target.result;
+    document.getElementById('previewImg').src=imageDataUrl;
+    goTo('scrName');
+    document.getElementById('nameInput').focus();
+  };
+  r.readAsDataURL(f);
+}
+
+/* ── Name input validation ── */
+document.getElementById('nameInput').addEventListener('input',function(){
+  document.getElementById('analyzeBtn').disabled=!this.value.trim();
+});
+
+/* ── Analyze ── */
+function doAnalyze(){
+  petName=document.getElementById('nameInput').value.trim();
+  if(!petName) return;
+  document.getElementById('analyzeImg').src=imageDataUrl;
+  goTo('scrAnalyze');
+
+  const phases=[
+    petName+"の表情を読み取っています",
+    petName+"の気持ちを解析中",
+    petName+"からのメッセージを受信中",
+    "もうすぐ届きます"
+  ];
+  let pi=0, dots="";
+  const el=document.getElementById('analyzeText');
+  const dotI=setInterval(()=>{dots=dots.length>=3?"":dots+"."; el.textContent=phases[pi]+dots;},400);
+  const phI=setInterval(()=>{pi=Math.min(pi+1,phases.length-1);},1500);
+
+  setTimeout(()=>{
+    clearInterval(dotI); clearInterval(phI);
+    showResult();
+  },5500);
+}
+
+/* ── Result ── */
+function showResult(){
+  const seed=hash(petName+(imageDataUrl?imageDataUrl.slice(-20):""));
+
+  // Traits
+  const container=document.getElementById('traitsContainer');
+  container.innerHTML="";
+  TRAITS.forEach((t,i)=>{
+    const lvl=(seed>>(i*3))%4;
+    const val=Math.min(40+lvl*20+((seed>>(i*2))%10),98);
+    const desc=t.descs[lvl];
+    const div=document.createElement('div');
+    div.className='trait';
+    div.innerHTML=`
+      <div class="trait-label"><span class="trait-name">${t.trait}</span><span class="trait-desc">${desc}</span></div>
+      <div class="trait-track"><div class="trait-bar" style="animation-delay:${.3+i*.2}s;--target:${val}%"></div></div>`;
+    container.appendChild(div);
+    // Animate bar width after render
+    requestAnimationFrame(()=>{
+      const bar=div.querySelector('.trait-bar');
+      setTimeout(()=>{ bar.style.width=val+'%'; bar.style.transition='width 1.2s cubic-bezier(.22,1,.36,1)'; },300+i*200);
+    });
+  });
+
+  // Messages
+  document.getElementById('resultImg').src=imageDataUrl;
+  document.getElementById('resultName').textContent=petName;
+  const d=new Date();
+  document.getElementById('resultDate').textContent=
+    d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')+' ｜ 那須ハイランドパーク';
+  document.getElementById('traitTitle').textContent=petName+'の性格タイプ';
+  document.getElementById('msgTitle').textContent=petName+'からのメッセージ';
+  document.getElementById('petMsg').textContent=PET_MSGS[seed%PET_MSGS.length];
+  document.getElementById('nasuMsg').textContent=NASU_MSGS[(seed>>4)%NASU_MSGS.length];
+
+  goTo('scrResult');
+}
+
+/* ── Share ── */
+function doShare(){
+  if(navigator.share){
+    navigator.share({title:petName+'からのメッセージ',text:petName+'がメッセージをくれたよ！ #那須ハイランドパーク #うちの子メッセージ #わんこはかぞく'});
+  } else {
+    alert('このブラウザではシェア機能が利用できません。スクリーンショットでシェアしてね！');
+  }
+}
+
+/* ── Reset ── */
+function doReset(){
+  imageDataUrl=null; petName="";
+  document.getElementById('nameInput').value="";
+  document.getElementById('analyzeBtn').disabled=true;
+  document.getElementById('fileInput').value="";
+  goTo('scrWelcome');
+}
+</script>
+</body>
+</html>
