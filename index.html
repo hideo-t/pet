@@ -3,455 +3,788 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>うちの子からのメッセージ｜わんこはかぞく × 那須ハイランドパーク</title>
-<meta name="description" content="ペットの写真をAIが読み取り、あなたへの気持ちをメッセージにします。">
+<title>🐾 わんこはかぞく — うちの子からのメッセージ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kosugi+Maru&family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
 <style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; -webkit-tap-highlight-color: transparent; }
-  body {
-    font-family: 'Zen Maru Gothic', sans-serif;
-    background: linear-gradient(180deg, #fef9f3 0%, #fff5eb 30%, #fef3e2 70%, #fdecd4 100%);
-    min-height: 100vh;
-    overflow-x: hidden;
-    position: relative;
-  }
-
-  /* ── Animations ── */
-  @keyframes floatUp {
-    0%   { opacity: 0; transform: translateY(0) rotate(0deg); }
-    10%  { opacity: 1; }
-    90%  { opacity: 1; }
-    100% { opacity: 0; transform: translateY(-100vh) rotate(360deg); }
-  }
-  @keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(24px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-  @keyframes breathe {
-    0%, 100% { transform: scale(1); }
-    50%      { transform: scale(1.02); }
-  }
-  @keyframes spin {
-    to { transform: rotate(360deg); }
-  }
-  @keyframes pulse {
-    0%, 100% { transform: scale(1); }
-    50%      { transform: scale(1.05); }
-  }
-  @keyframes barGrow {
-    from { width: 0%; }
-  }
-
-  /* ── Floating paws background ── */
-  .paw-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
-  .paw-bg .p {
-    position: absolute; bottom: -40px; opacity: 0;
-    animation: floatUp var(--dur) ease-in-out var(--delay) infinite;
-  }
-
-  /* ── Screens ── */
-  .screen {
-    display: none; flex-direction: column; align-items: center; justify-content: center;
-    min-height: 100vh; padding: 40px 24px; text-align: center;
-    position: relative; z-index: 1; animation: fadeInUp .6s ease-out;
-  }
-  .screen.active { display: flex; }
-
-  /* ── Common elements ── */
-  .back-btn {
-    position: absolute; top: 20px; left: 20px;
-    background: rgba(255,255,255,.7); border: none; border-radius: 12px;
-    padding: 8px 16px; cursor: pointer; font-family: inherit; font-size: 13px;
-    color: #8a7a6a; backdrop-filter: blur(8px);
-  }
-  .subtitle { font-size: 14px; color: #a08060; letter-spacing: 3px; margin-bottom: 6px; font-weight: 500; }
-  .title   { font-size: 26px; color: #5a4a3a; font-weight: 900; line-height: 1.4; margin-bottom: 12px; }
-  .desc    { font-size: 14px; color: #8a7a6a; line-height: 1.8; margin-bottom: 40px; max-width: 280px; }
-  .primary-btn {
-    font-family: inherit; font-size: 17px; font-weight: 700; color: #fff;
-    background: linear-gradient(135deg, #e76f51, #f4a261);
-    border: none; border-radius: 20px; padding: 18px 48px; cursor: pointer;
-    box-shadow: 0 6px 24px rgba(231,111,81,.35); letter-spacing: 1px;
-    transition: transform .15s;
-  }
-  .primary-btn:active { transform: scale(.96); }
-  .primary-btn:disabled { background: #d4c4b0; box-shadow: none; opacity: .6; cursor: default; }
-
-  .circle-img {
-    width: 100px; height: 100px; border-radius: 50%; overflow: hidden;
-    border: 4px solid #fff; box-shadow: 0 4px 20px rgba(0,0,0,.1);
-    margin: 0 auto 24px;
-  }
-  .circle-img img { width: 100%; height: 100%; object-fit: cover; }
-
-  /* ── Welcome ── */
-  .logo-circle {
-    width: 88px; height: 88px; border-radius: 50%;
-    background: linear-gradient(135deg, #f4a261, #e76f51);
-    display: flex; align-items: center; justify-content: center;
-    margin: 0 auto 20px; box-shadow: 0 8px 32px rgba(244,162,97,.3);
-    animation: breathe 3s ease-in-out infinite; font-size: 42px;
-  }
-  .footer-brand {
-    position: absolute; bottom: 24px; left: 0; right: 0; text-align: center;
-    font-size: 10px; color: #d4c4b0; letter-spacing: 1px;
-  }
-
-  /* ── Upload ── */
-  .upload-btn {
-    font-family: inherit; font-size: 16px; font-weight: 600; color: #e76f51;
-    background: #fff; border: 3px dashed #f4a261; border-radius: 24px;
-    padding: 32px 48px; cursor: pointer; transition: all .3s;
-    display: flex; flex-direction: column; align-items: center; gap: 12px;
-  }
-  .upload-btn:hover { border-color: #e76f51; background: #fef9f3; }
-  .upload-hint {
-    margin-top: 32px; padding: 16px 20px; background: rgba(255,255,255,.6);
-    border-radius: 16px; max-width: 300px; font-size: 11px; color: #a08060; line-height: 1.7;
-  }
-
-  /* ── Name ── */
-  .name-input {
-    font-family: inherit; font-size: 18px; color: #5a4a3a;
-    background: #fff; border: 2px solid #e8d5c0; border-radius: 16px;
-    padding: 16px 24px; width: 100%; max-width: 300px; text-align: center; outline: none;
-    transition: border-color .3s;
-  }
-  .name-input:focus { border-color: #f4a261; }
-  .name-input::placeholder { color: #c4b09a; }
-
-  /* ── Analyzing ── */
-  .analyze-img {
-    width: 120px; height: 120px; border-radius: 50%; overflow: hidden;
-    border: 4px solid #f4a261; margin-bottom: 32px;
-    animation: pulse 2s ease-in-out infinite; box-shadow: 0 0 40px rgba(244,162,97,.3);
-  }
-  .analyze-img img { width: 100%; height: 100%; object-fit: cover; }
-  .spinner {
-    width: 48px; height: 48px; border: 3px solid #f5ebe0;
-    border-top-color: #e76f51; border-radius: 50%;
-    animation: spin 1s linear infinite; margin-bottom: 24px;
-  }
-
-  /* ── Result card ── */
-  .result-wrap { padding: 20px 16px 40px; width: 100%; max-width: 432px; margin: 0 auto; }
-  .result-wrap.active { display: block; min-height: auto; }
-  .card {
-    background: #fff; border-radius: 24px; overflow: hidden;
-    box-shadow: 0 8px 40px rgba(90,74,58,.12), 0 2px 8px rgba(90,74,58,.06);
-  }
-  .card-header {
-    background: linear-gradient(135deg, #fef3e2 0%, #fde8d0 50%, #f9d5b5 100%);
-    padding: 28px 24px 20px; text-align: center; position: relative;
-  }
-  .card-header .paw-deco { position: absolute; opacity: .12; }
-  .card-section { padding: 24px; }
-  .card-divider { height: 1px; background: linear-gradient(90deg, transparent, #e8d5c0, transparent); margin: 0 24px; }
-  .section-title { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 15px; color: #5a4a3a; font-weight: 700; }
-
-  /* Trait bars */
-  .trait { margin-bottom: 16px; }
-  .trait-label { display: flex; justify-content: space-between; margin-bottom: 4px; }
-  .trait-name { font-size: 13px; font-weight: 600; color: #5a4a3a; }
-  .trait-desc { font-size: 12px; color: #a08060; }
-  .trait-track { height: 10px; background: #f5ebe0; border-radius: 10px; overflow: hidden; }
-  .trait-bar {
-    height: 100%; border-radius: 10px;
-    background: linear-gradient(90deg, #f4a261, #e76f51);
-    animation: barGrow 1.2s cubic-bezier(.22,1,.36,1) forwards;
-    width: 0%;
-  }
-
-  /* Message bubble */
-  .msg-bubble {
-    background: #fef9f3; border-radius: 16px; padding: 20px;
-    border: 1px solid #f5ebe0; position: relative;
-  }
-  .msg-bubble .quote {
-    position: absolute; top: -6px; left: 20px;
-    font-size: 28px; line-height: 1; color: #e8c9a0; font-family: Georgia, serif;
-  }
-  .msg-bubble p { font-size: 15px; color: #5a4a3a; line-height: 1.9; }
-
-  .nasu-msg {
-    font-size: 14px; color: #7a6a5a; line-height: 1.8;
-    background: linear-gradient(135deg, #f0f7ee, #e8f0e5);
-    border-radius: 12px; padding: 16px 20px;
-  }
-
-  .card-footer {
-    background: #faf5ef; padding: 16px 24px; text-align: center;
-    border-top: 1px solid #f0e6d8;
-  }
-  .card-footer p:first-child { font-size: 11px; color: #b8a080; letter-spacing: 1px; margin-bottom: 4px; }
-  .card-footer p:last-child  { font-size: 10px; color: #ccc0a8; }
-
-  /* Action buttons */
-  .actions { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
-  .share-btn {
-    font-family: inherit; font-size: 15px; font-weight: 600; color: #fff;
-    background: linear-gradient(135deg, #e76f51, #f4a261);
-    border: none; border-radius: 16px; padding: 16px 24px; cursor: pointer;
-    box-shadow: 0 4px 16px rgba(231,111,81,.3); transition: transform .15s;
-  }
-  .share-btn:active { transform: scale(.97); }
-  .reset-btn {
-    font-family: inherit; font-size: 14px; font-weight: 500; color: #a08060;
-    background: #fff; border: 2px solid #e8d5c0; border-radius: 16px;
-    padding: 14px 24px; cursor: pointer; transition: all .2s;
-  }
-  .reset-btn:hover { background: #fef9f3; border-color: #d4b896; }
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body { overflow-x:hidden; }
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+input[type="number"] { -moz-appearance:textfield; }
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-thumb { background:rgba(74,55,40,0.15); border-radius:4px; }
 </style>
 </head>
 <body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback, useMemo } = React;
 
-<!-- Floating paws -->
-<div class="paw-bg" id="pawBg"></div>
 
-<!-- ===== 1. Welcome ===== -->
-<div class="screen active" id="scrWelcome">
-  <div class="logo-circle">🐕</div>
-  <p class="subtitle">わんこはかぞく</p>
-  <h1 class="title">うちの子からの<br>メッセージ</h1>
-  <p class="desc">ペットの写真をAIが読み取り<br>あなたへの気持ちをメッセージにします</p>
-  <button class="primary-btn" onclick="goTo('scrUpload')">🐾 はじめる</button>
-  <p style="font-size:11px;color:#c4b09a;margin-top:32px;letter-spacing:.5px">所要時間：約3分 ｜ 無料体験</p>
-  <div class="footer-brand">那須ハイランドパーク × AI Pet Reading</div>
-</div>
+// ══════════════════════════════════════════════════════════
+// 🐾 わんこはかぞく v4 — 3段階課金＋エンブレム＋画像診断
+// ══════════════════════════════════════════════════════════
 
-<!-- ===== 2. Upload ===== -->
-<div class="screen" id="scrUpload">
-  <button class="back-btn" onclick="goTo('scrWelcome')">← もどる</button>
-  <span style="font-size:48px;margin-bottom:8px">📷</span>
-  <h2 style="font-size:22px;color:#5a4a3a;font-weight:700;margin-bottom:8px">ペットの写真を選んでね</h2>
-  <p style="font-size:13px;color:#8a7a6a;margin-bottom:36px;line-height:1.7">お顔がはっきり写っている写真がおすすめ</p>
-  <input type="file" accept="image/*" id="fileInput" style="display:none" onchange="handleFile(event)">
-  <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
-    <span style="font-size:40px">🐶</span>
-    <span>写真をアップロード</span>
-    <span style="font-size:11px;color:#b8a080;font-weight:400">タップしてカメラロールから選択</span>
-  </button>
-  <div class="upload-hint">
-    💡 写真はAI解析のみに使用され、保存されません。<br>犬・猫・その他のペットに対応しています。
-  </div>
-</div>
+const LOGO_B64 = "data:image/png;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCADMA3wDASIAAhEBAxEB/8QAHQABAAICAwEBAAAAAAAAAAAAAAcIBQYCAwQJAf/EAEkQAAEDBAAEBAMFBQYCCAYDAAEAAgMEBQYRBxIhMQgTQVEUYXEiMoGRsRUzQqHRFiMkUnLBYrI0NUNEU3OCgxclY3SE4ZOi8f/EABsBAQADAQEBAQAAAAAAAAAAAAADBAUCAQYH/8QAMxEAAgICAQMCBAMJAQEBAQAAAAECAwQRIQUSMRNBIlFxgTJhoQYUI0KRscHR8DPhUvH/2gAMAwEAAhEDEQA/ALloiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIi4SSxRkCSRjCewc4DaA5ogII2OoRAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBEWs5Zm9ixx3kVlU01JH2Ym9Sf6LmUowW5PSPYxcnpGzEgAk9goG48Xy23O721lsuLzU0TneaI3loHtv36rP37izBPQyU1siLJpByiUn7nz0oQv01ogyQUb64VktSS5ku9Fx7kaWdl5UZ1uNXP09i9jY7jNOfH1LKcIr1VXHDaea51Ebnt+yJXPALgPktugrKSc6hqYZD7NeCqq3SC6WPFobi9s/7OnDjGxjz11767LXMDzWSuqHVlrlqqWqpnfaD3OLR1+fTqvK86UaoycW17/P66PZ4ilNpMuoi1LhhlkeUWMOlcG18ADaiP2PoVtq0oSU4qUfDKEouL0wiIujwIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAi6amrpaZpdUVEUQA2S94H6rrtdxpLlT/EUcoliJ0HDsV5tb0e6fk9SIi9PAiIgCIiAIi/AQToEID9REQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEXTLUwRVEUEkrWyy75Gk9Xa9l3IAiIgCIiAIiIAiISANk6CAIsPc8msluqoaWpro/OlOmsYec/jrssuxwc0OHYjYXikm9JnrTXLP1ERengREQBERAEXCdxZC947taSPyUa2fIb7WXGETXJkMVRI4RtLBocp7b+a5lNR8nca5STa9iTVxleyKN0kjg1rRsknsFhYL+IuaO50z6aZp6AAuDvnsKOuP2eVlkw2aCG3ytfWtLIpQT0HqVy7Ypb2TYmLPKujTDzJ6N5x/P8Tv12ktdru0M9XGSHRjp1HdbQvn1idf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kVko+p3PlGu4FjYs9I6trf7261Q5qmY9yfZbQiK1CChHtRBKTk9s0bizZ3yWtt+t7S25UB5onNHUj1CzmB3h19xiluLwRI9ungj1HdZuaNk0TopGhzHDRB9Qui2UFLbaRtLRxCKFpJDR81GqnG1zXh/3O3NOHa/JiL3h1jvVX8Tcqd8z97A8wgfkslBQUlutb6aigZDEyMgBo16L3L8kaHxuYezgQVIq4ptpcnDnJrTZG/BD91dP/PP6lSSsNjGO0VgZO2jBHnP5n/VZlR41brrUZHd01ObaBIA2SAB6lYK7ZbYLW1xq7hGNdww8x/kszUwsqIHwyAljwWnR9Fq9v4eYvRzee2idJLzF3NI8u67XVrt/k19zyHZ/MaxXXm+55WC22SGSjtG9VFS4aL2+wCkWw2qkstrht9DGI4Yh0HufUr1QQQwRhkMTI2gaAa3S7FzVT2tyk9tns7O5aS0jqrKmGkpn1E7+SNg24+y1Gu4lYtBTGSGsdPJ1DY2MJJPstuqoIqqnfBOwPjeNOHuFhLbhuOW6fz6W2xNfveyN9fxXtqtb+DR5D09fFs1KkumaZfWMdb4zZrWejpHt254W54xjFqx9khoYNTTdZpHHZefdZljGsbysaGj2A0v1eV0KL7pPb/7wezt3wlpBRrxHPmcQcbj9i5SUtfvOMQXLJLfeZJiHUe9M197aZMJThqPzQpkoy2zPMAMYBGxpdcNLTwyvlihjY9/3i1oG13DoNIptEWzVeI2Tux62sjpY3y19UeSnY1pPX3XXgONvoozebsPNvNUOaaQ+g9AtpmpqeaVkksLHvj+6XN3pdqi9LdnfJ/Qk9TUO1fcLTuKliFxshuNKwi5UX95TyN7j3W4r8e1r2FjgC0jRBXdlasi4s5hJwkmjWuG18kvuMQVNST8S3bJQRrqFsnlx73yN39F5rXbaO2QGGihbFGSToe5XrXlcZKCUuWJtOTa8H4GtHZo/JfqIpDkLHXu+WuzU5nuFWyJo9N7P5LIrW7vhdku14Fzr4XzSDWml55enyUdjnr4PJ3Dt38Xg1Y3vI81uQprEH2+ztJbNUub1kHsAt4xuwW2wUhp7dAIw7q89y4+5WRpoIaaJsUETI2NGgGjS7FxXT2vuk9v/ALwdTs2tR4QREU5EEREAREQBERAEREAREQBERAEREB1mCAnZhj3/AKQubWNYNNaG/QaX6i80AiIvQFwMMJOzFHv/AEhc0QBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREB/9k=";
+const NASU_URL = "https://www.nasuhai.co.jp/";
 
-<!-- ===== 3. Name ===== -->
-<div class="screen" id="scrName">
-  <button class="back-btn" onclick="goTo('scrUpload')">← もどる</button>
-  <div class="circle-img" id="previewWrap"><img id="previewImg" src="" alt=""></div>
-  <h2 style="font-size:22px;color:#5a4a3a;font-weight:700;margin-bottom:8px">この子のお名前は？</h2>
-  <p style="font-size:13px;color:#8a7a6a;margin-bottom:32px">ニックネームでもOK！</p>
-  <input class="name-input" id="nameInput" type="text" placeholder="例：ポチ、ミケ、チョコ" maxlength="20"
-         onkeydown="if(event.key==='Enter')doAnalyze()">
-  <button class="primary-btn" style="margin-top:24px;font-size:16px;padding:16px 48px" id="analyzeBtn" onclick="doAnalyze()" disabled>
-    ✨ メッセージを受け取る
-  </button>
-</div>
-
-<!-- ===== 4. Analyzing ===== -->
-<div class="screen" id="scrAnalyze">
-  <div class="analyze-img"><img id="analyzeImg" src="" alt=""></div>
-  <div class="spinner"></div>
-  <p id="analyzeText" style="font-size:16px;color:#5a4a3a;font-weight:500;min-height:48px"></p>
-</div>
-
-<!-- ===== 5. Result ===== -->
-<div class="screen" id="scrResult" style="justify-content:flex-start;padding-top:20px">
-  <div class="result-wrap">
-    <div class="card">
-      <!-- header -->
-      <div class="card-header">
-        <svg class="paw-deco" style="top:16px;left:20px;width:24px;height:24px;transform:rotate(-20deg)" viewBox="0 0 40 40"><ellipse cx="20" cy="28" rx="10" ry="8" fill="#8B6914"/><circle cx="12" cy="16" r="5" fill="#8B6914"/><circle cx="28" cy="16" r="5" fill="#8B6914"/><circle cx="7" cy="24" r="4" fill="#8B6914"/><circle cx="33" cy="24" r="4" fill="#8B6914"/></svg>
-        <svg class="paw-deco" style="top:12px;right:24px;width:24px;height:24px;transform:rotate(15deg)" viewBox="0 0 40 40"><ellipse cx="20" cy="28" rx="10" ry="8" fill="#8B6914"/><circle cx="12" cy="16" r="5" fill="#8B6914"/><circle cx="28" cy="16" r="5" fill="#8B6914"/><circle cx="7" cy="24" r="4" fill="#8B6914"/><circle cx="33" cy="24" r="4" fill="#8B6914"/></svg>
-        <div class="circle-img" style="margin-bottom:12px"><img id="resultImg" src="" alt=""></div>
-        <h2 id="resultName" style="font-size:22px;color:#5a4a3a;font-weight:700;margin-bottom:4px"></h2>
-        <p id="resultDate" style="font-size:12px;color:#a08060;letter-spacing:1px"></p>
-      </div>
-      <!-- traits -->
-      <div class="card-section">
-        <div class="section-title"><span style="font-size:18px">🐾</span><span id="traitTitle"></span></div>
-        <div id="traitsContainer"></div>
-      </div>
-      <div class="card-divider"></div>
-      <!-- pet message -->
-      <div class="card-section">
-        <div class="section-title"><span style="font-size:18px">💌</span><span id="msgTitle"></span></div>
-        <div class="msg-bubble"><span class="quote">"</span><p id="petMsg"></p></div>
-      </div>
-      <div class="card-divider"></div>
-      <!-- nasu message -->
-      <div class="card-section">
-        <div class="section-title"><span style="font-size:18px">🏔️</span>今日の那須での思い出</div>
-        <p class="nasu-msg" id="nasuMsg"></p>
-      </div>
-      <!-- footer -->
-      <div class="card-footer">
-        <p>わんこはかぞく × 那須ハイランドパーク</p>
-        <p>AI Pet Reading Experience</p>
-      </div>
-    </div>
-    <!-- actions -->
-    <div class="actions">
-      <button class="share-btn" onclick="doShare()">📤 SNSでシェアする</button>
-      <button class="reset-btn" onclick="doReset()">🔄 もう一度やってみる</button>
-    </div>
-  </div>
-</div>
-
-<script>
-/* ── Data ── */
-const TRAITS = [
-  { trait:"甘えん坊度", descs:["控えめな甘えん坊","ちょっぴり甘えん坊","かなりの甘えん坊","究極の甘えん坊"] },
-  { trait:"冒険心",     descs:["おうち大好き派","ちょっと好奇心旺盛","探検家気質","根っからの冒険家"] },
-  { trait:"やさしさ",   descs:["クールビューティー","さりげない優しさ","包容力の塊","天使レベル"] },
-  { trait:"マイペース度",descs:["協調性バッチリ","ほどほどマイペース","我が道を行く","完全フリーダム"] },
-  { trait:"食いしん坊度",descs:["小食タイプ","普通に食べる子","食べるの大好き","永遠の食いしん坊"] },
+// ── 犬種 ─────────────────────────────────────────────────
+const DOG_BREEDS = [
+  {id:"shiba",label:"柴犬",emoji:"🦊",size:"中型",origin:"日本",trait:"忠実で独立心が強い"},
+  {id:"toy_poodle",label:"トイプードル",emoji:"🐩",size:"小型",origin:"フランス",trait:"賢くて愛嬌たっぷり"},
+  {id:"chihuahua",label:"チワワ",emoji:"🐕",size:"超小型",origin:"メキシコ",trait:"勇敢で甘えん坊"},
+  {id:"dachshund",label:"ダックスフンド",emoji:"🌭",size:"小型",origin:"ドイツ",trait:"好奇心旺盛で活発"},
+  {id:"pomeranian",label:"ポメラニアン",emoji:"🦁",size:"小型",origin:"ドイツ",trait:"活発で自信家"},
+  {id:"french_bulldog",label:"フレンチブルドッグ",emoji:"🐶",size:"中型",origin:"フランス",trait:"愛嬌があり温厚"},
+  {id:"golden",label:"ゴールデンレトリバー",emoji:"🐕‍🦺",size:"大型",origin:"イギリス",trait:"温厚で人懐っこい"},
+  {id:"labrador",label:"ラブラドール",emoji:"🦮",size:"大型",origin:"カナダ",trait:"忠実で社交的"},
+  {id:"corgi",label:"コーギー",emoji:"🐕",size:"中型",origin:"イギリス",trait:"陽気で活発"},
+  {id:"maltese",label:"マルチーズ",emoji:"🤍",size:"小型",origin:"マルタ",trait:"甘えん坊で穏やか"},
+  {id:"yorkshire",label:"ヨークシャーテリア",emoji:"🎀",size:"超小型",origin:"イギリス",trait:"勇敢で活発"},
+  {id:"schnauzer",label:"シュナウザー",emoji:"🧔",size:"小〜中型",origin:"ドイツ",trait:"賢く忠実"},
+  {id:"shih_tzu",label:"シーズー",emoji:"🌸",size:"小型",origin:"中国",trait:"穏やかで愛情深い"},
+  {id:"beagle",label:"ビーグル",emoji:"🐕",size:"中型",origin:"イギリス",trait:"好奇心旺盛で社交的"},
+  {id:"husky",label:"ハスキー",emoji:"🐺",size:"大型",origin:"シベリア",trait:"自由で友好的"},
+  {id:"bernese",label:"バーニーズ",emoji:"🏔️",size:"大型",origin:"スイス",trait:"穏やかで優しい"},
+  {id:"papillon",label:"パピヨン",emoji:"🦋",size:"小型",origin:"フランス",trait:"聡明で活発"},
+  {id:"mix",label:"ミックス犬",emoji:"🐾",size:"様々",origin:"世界中",trait:"個性豊か"},
+  {id:"other",label:"その他の犬種",emoji:"🐕",size:"—",origin:"—",trait:"唯一無二"},
 ];
-const PET_MSGS = [
-  "いつもごはんをくれてありがとう。あなたのそばにいられるだけで、ぼくは世界一しあわせだよ。",
-  "おさんぽのとき、あなたが楽しそうにしてると、しっぽが止まらなくなるの。知ってた？",
-  "あなたがかなしい顔してるとき、そばにいることしかできないけど…それでもいい？",
-  "あなたの「ただいま」が、毎日いちばんのごほうびなんだ。",
-  "おひさまの下で一緒にお昼寝できる日が、いちばんしあわせ。",
-  "あなたのにおい、世界でいちばん安心するにおいだよ。",
-  "ときどきいたずらしちゃうけど、ぜんぶ「遊んで」のサインなの。ごめんね。",
-  "あなたが帰ってくるまでの時間、ちょっとだけ長く感じるんだ。",
-  "なでなでしてくれるとき、心の中で「大好き」って100回言ってるよ。",
-  "あなたと出会えたこと、ぼくの人生でいちばんのラッキーだったよ。",
+const PERSONALITIES = [
+  {id:"genki",label:"元気いっぱい",icon:"⚡"},{id:"amaenbou",label:"甘えん坊",icon:"💕"},
+  {id:"tsundere",label:"ツンデレ",icon:"😤"},{id:"odayaka",label:"おだやか",icon:"☁️"},
+  {id:"koukishin",label:"好奇心旺盛",icon:"👃"},{id:"bikkuri",label:"ビビり",icon:"🫣"},
+  {id:"ganko",label:"頑固",icon:"💪"},{id:"kuishinbou",label:"食いしん坊",icon:"🍖"},
 ];
-const NASU_MSGS = [
-  "那須の風、気持ちよかったね！あなたと一緒だから、もっと特別だったよ。",
-  "今日の那須ハイランドパーク、最高の思い出になったね！またきたいな。",
-  "那須の自然の中で、あなたの笑顔がいちばんキラキラしてたよ。",
-  "今日ここで過ごした時間、ずっとずっと覚えてるからね。",
-  "那須の空気、おいしかったなぁ。あなたと深呼吸した瞬間が宝物。",
-  "ここで撮った写真、家族の宝物にしようね。",
+const FUR_COLORS = [
+  {id:"white",label:"白",hex:"#f5f0e8"},{id:"cream",label:"クリーム",hex:"#f5deb3"},
+  {id:"gold",label:"ゴールド",hex:"#daa520"},{id:"red",label:"レッド",hex:"#cd5c5c"},
+  {id:"brown",label:"ブラウン",hex:"#8b4513"},{id:"black",label:"ブラック",hex:"#2d2d2d"},
+  {id:"gray",label:"グレー",hex:"#888"},
+  {id:"bicolor",label:"バイカラー",hex:"linear-gradient(135deg,#f5f0e8 50%,#8b4513 50%)"},
+  {id:"tricolor",label:"トライカラー",hex:"linear-gradient(135deg,#f5f0e8 33%,#8b4513 33%,#8b4513 66%,#2d2d2d 66%)"},
+];
+const FUR_TYPES=[{id:"short",label:"短毛"},{id:"long",label:"長毛"},{id:"wire",label:"硬毛"},{id:"curly",label:"巻き毛"},{id:"double",label:"ダブルコート"}];
+const EYE_TYPES=[{id:"round",label:"まんまる"},{id:"almond",label:"アーモンド"},{id:"droopy",label:"たれ目"},{id:"sharp",label:"キリッと"}];
+const EAR_TYPES=[{id:"stand",label:"立ち耳"},{id:"drop",label:"たれ耳"},{id:"semi",label:"半立ち耳"},{id:"rose",label:"ローズ耳"}];
+const TAIL_TYPES=[{id:"curl",label:"巻き尾"},{id:"straight",label:"まっすぐ"},{id:"saber",label:"サーベル尾"},{id:"bobbed",label:"短い尾"},{id:"plume",label:"飾り尾"}];
+
+const FULL_MODES = [
+  {id:"message",label:"うちの子からのメッセージ",desc:"愛犬が今伝えたい気持ち",icon:"💌",color:"#e87c5c"},
+  {id:"daily",label:"今日のわんこ運勢",desc:"散歩運・食欲運・いたずら運",icon:"🔮",color:"#4ca8c8"},
+  {id:"compatibility",label:"飼い主との絆診断",desc:"あなたとわんこの絆の深さ",icon:"💞",color:"#d45c8c"},
+  {id:"feature",label:"見た目から性格診断",desc:"毛色・耳・目・しっぽから読む",icon:"🔍",color:"#6ca84c"},
+  {id:"past_life",label:"前世の物語",desc:"あなたとわんこの前世の縁",icon:"🌀",color:"#8c6cc8"},
+  {id:"health",label:"健康きもちアドバイス",desc:"わんこの気持ちから健康を読む",icon:"🌿",color:"#4caa8c"},
 ];
 
-let imageDataUrl = null;
-let petName = "";
+const ELEMENTS = ["火","水","風","地","木","光"];
+const GUARDIANS = ["忠犬の守護神","月夜の番犬","光の導き手","森の精霊犬","星渡りの番人","虹の架け橋"];
+const SOUL_TYPES = ["勇者の魂","癒し手の魂","冒険者の魂","守護者の魂","賢者の魂","遊び人の魂"];
+const ZODIAC_12=["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
+function getEto(y){return ZODIAC_12[(y-4)%12];}
+function seedRng(s){let h=0;for(let i=0;i<s.length;i++)h=((h<<5)-h+s.charCodeAt(i))|0;return()=>{h=(h*16807)%2147483647;return(h&0x7fffffff)/0x7fffffff;};}
+function pick(a,r){return a[Math.floor(r()*a.length)];}
 
-/* ── Helpers ── */
-function hash(s){ let h=0; for(let i=0;i<s.length;i++){h=((h<<5)-h)+s.charCodeAt(i);h|=0;} return Math.abs(h); }
-
-function goTo(id){
-  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-}
-
-/* ── Floating paws ── */
-(function(){
-  const bg=document.getElementById('pawBg');
-  const svg='<svg viewBox="0 0 40 40"><ellipse cx="20" cy="28" rx="10" ry="8" fill="#d4a574" opacity=".2"/><circle cx="12" cy="16" r="5" fill="#d4a574" opacity=".2"/><circle cx="28" cy="16" r="5" fill="#d4a574" opacity=".2"/><circle cx="7" cy="24" r="4" fill="#d4a574" opacity=".2"/><circle cx="33" cy="24" r="4" fill="#d4a574" opacity=".2"/></svg>';
-  for(let i=0;i<8;i++){
-    const d=document.createElement('div');
-    d.className='p';
-    d.style.cssText=`left:${10+(i*12)%80}%;--delay:${i*.7}s;--dur:${6+(i%3)*2}s;animation-delay:var(--delay);animation-duration:var(--dur)`;
-    d.innerHTML=`<div style="width:${16+(i%3)*8}px;height:${16+(i%3)*8}px">${svg}</div>`;
-    bg.appendChild(d);
-  }
-})();
-
-/* ── File upload ── */
-function handleFile(e){
-  const f=e.target.files[0]; if(!f) return;
-  const r=new FileReader();
-  r.onload=function(ev){
-    imageDataUrl=ev.target.result;
-    document.getElementById('previewImg').src=imageDataUrl;
-    goTo('scrName');
-    document.getElementById('nameInput').focus();
+// ─── 霊的プロフィール算出 ──────────────────────────────
+function calcProfile(name, breedId){
+  const rng = seedRng(`${name}-${breedId}-profile`);
+  return {
+    element: pick(ELEMENTS, rng),
+    guardian: pick(GUARDIANS, rng),
+    soul: pick(SOUL_TYPES, rng),
+    bondHint: Math.floor(rng()*15)+83,
+    power: Math.floor(rng()*30)+70,
+    charm: Math.floor(rng()*25)+75,
   };
-  r.readAsDataURL(f);
 }
 
-/* ── Name input validation ── */
-document.getElementById('nameInput').addEventListener('input',function(){
-  document.getElementById('analyzeBtn').disabled=!this.value.trim();
-});
+// ════════════════════════════════════════════════════════
+// ◆ エンブレムSVGジェネレーター
+// ════════════════════════════════════════════════════════
+function DogEmblem({ name, breedId, profile, style="cute", size=280, blurred=false }) {
+  const breed = DOG_BREEDS.find(b=>b.id===breedId)||DOG_BREEDS[0];
+  const rng = seedRng(`${name}-${breedId}-emblem-${style}`);
+  const isCute = style === "cute";
 
-/* ── Analyze ── */
-function doAnalyze(){
-  petName=document.getElementById('nameInput').value.trim();
-  if(!petName) return;
-  document.getElementById('analyzeImg').src=imageDataUrl;
-  goTo('scrAnalyze');
+  // 色テーマ
+  const themes = isCute ? {
+    bg1:"#fff0f5",bg2:"#ffe8ee",ring:"#f8a4c0",ring2:"#f7c8d8",
+    accent:"#e8568a",accent2:"#f09aba",text:"#7a3455",
+    deco:"#ffb6d0",star:"#ffd700",glow:"#ff8cb840",
+    grad1:"#ffd0e0",grad2:"#ffe8f5",
+  } : {
+    bg1:"#1a1a2e",bg2:"#16213e",ring:"#c8a84e",ring2:"#a08030",
+    accent:"#e8b830",accent2:"#c89830",text:"#f0e8d0",
+    deco:"#8a7030",star:"#ffd700",glow:"#e8b83030",
+    grad1:"#2a2a4e",grad2:"#1a1a30",
+  };
+  const T = themes;
+  const cx = size/2, cy = size/2, r = size*0.42;
 
-  const phases=[
-    petName+"の表情を読み取っています",
-    petName+"の気持ちを解析中",
-    petName+"からのメッセージを受信中",
-    "もうすぐ届きます"
-  ];
-  let pi=0, dots="";
-  const el=document.getElementById('analyzeText');
-  const dotI=setInterval(()=>{dots=dots.length>=3?"":dots+"."; el.textContent=phases[pi]+dots;},400);
-  const phI=setInterval(()=>{pi=Math.min(pi+1,phases.length-1);},1500);
-
-  setTimeout(()=>{
-    clearInterval(dotI); clearInterval(phI);
-    showResult();
-  },5500);
-}
-
-/* ── Result ── */
-function showResult(){
-  const seed=hash(petName+(imageDataUrl?imageDataUrl.slice(-20):""));
-
-  // Traits
-  const container=document.getElementById('traitsContainer');
-  container.innerHTML="";
-  TRAITS.forEach((t,i)=>{
-    const lvl=(seed>>(i*3))%4;
-    const val=Math.min(40+lvl*20+((seed>>(i*2))%10),98);
-    const desc=t.descs[lvl];
-    const div=document.createElement('div');
-    div.className='trait';
-    div.innerHTML=`
-      <div class="trait-label"><span class="trait-name">${t.trait}</span><span class="trait-desc">${desc}</span></div>
-      <div class="trait-track"><div class="trait-bar" style="animation-delay:${.3+i*.2}s;--target:${val}%"></div></div>`;
-    container.appendChild(div);
-    // Animate bar width after render
-    requestAnimationFrame(()=>{
-      const bar=div.querySelector('.trait-bar');
-      setTimeout(()=>{ bar.style.width=val+'%'; bar.style.transition='width 1.2s cubic-bezier(.22,1,.36,1)'; },300+i*200);
-    });
+  // 装飾パターン生成
+  const decoCount = 8;
+  const decos = Array.from({length:decoCount},(_,i)=>{
+    const angle = (i/decoCount)*Math.PI*2 - Math.PI/2;
+    const dr = r + 12 + rng()*8;
+    return { x:cx+Math.cos(angle)*dr, y:cy+Math.sin(angle)*dr, s:6+rng()*5 };
   });
 
-  // Messages
-  document.getElementById('resultImg').src=imageDataUrl;
-  document.getElementById('resultName').textContent=petName;
-  const d=new Date();
-  document.getElementById('resultDate').textContent=
-    d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')+' ｜ 那須ハイランドパーク';
-  document.getElementById('traitTitle').textContent=petName+'の性格タイプ';
-  document.getElementById('msgTitle').textContent=petName+'からのメッセージ';
-  document.getElementById('petMsg').textContent=PET_MSGS[seed%PET_MSGS.length];
-  document.getElementById('nasuMsg').textContent=NASU_MSGS[(seed>>4)%NASU_MSGS.length];
+  const elementSymbols = {火:"🔥",水:"💧",風:"🌬️",地:"🌍",木:"🌿",光:"✨"};
+  const elSym = elementSymbols[profile.element]||"✨";
 
-  goTo('scrResult');
+  // シールド型パス（かっこいい系）
+  const shieldPath = `M${cx} ${cy-r*0.95} 
+    Q${cx+r*0.15} ${cy-r*0.9} ${cx+r*0.7} ${cy-r*0.55}
+    Q${cx+r*0.95} ${cy-r*0.3} ${cx+r*0.85} ${cy+r*0.15}
+    Q${cx+r*0.7} ${cy+r*0.6} ${cx} ${cy+r*0.95}
+    Q${cx-r*0.7} ${cy+r*0.6} ${cx-r*0.85} ${cy+r*0.15}
+    Q${cx-r*0.95} ${cy-r*0.3} ${cx-r*0.7} ${cy-r*0.55}
+    Q${cx-r*0.15} ${cy-r*0.9} ${cx} ${cy-r*0.95}Z`;
+
+  return (
+    <div style={{position:"relative",display:"inline-block",filter:blurred?"blur(6px) saturate(0.5)":"none",transition:"filter 0.3s"}}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id={`bg-${style}`} cx="50%" cy="45%"><stop offset="0%" stopColor={T.bg1}/><stop offset="100%" stopColor={T.bg2}/></radialGradient>
+          <radialGradient id={`glow-${style}`} cx="50%" cy="40%"><stop offset="0%" stopColor={T.glow}/><stop offset="100%" stopColor="transparent"/></radialGradient>
+          <linearGradient id={`ring-${style}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor={T.ring}/><stop offset="100%" stopColor={T.ring2}/></linearGradient>
+          <filter id="emblem-shadow"><feDropShadow dx="0" dy="2" stdDeviation="4" floodColor="#00000030"/></filter>
+          {isCute && <filter id="cute-glow"><feGaussianBlur stdDeviation="3"/></filter>}
+        </defs>
+
+        {/* 外側グロー */}
+        <circle cx={cx} cy={cy} r={r+20} fill={`url(#glow-${style})`}/>
+
+        {/* メインシェイプ */}
+        {isCute ? (
+          <>
+            <circle cx={cx} cy={cy} r={r+8} fill={T.ring} opacity="0.3"/>
+            <circle cx={cx} cy={cy} r={r+4} fill={`url(#ring-${style})`} filter="url(#emblem-shadow)"/>
+            <circle cx={cx} cy={cy} r={r-2} fill={`url(#bg-${style})`}/>
+            <circle cx={cx} cy={cy} r={r-8} fill="none" stroke={T.deco} strokeWidth="1.5" strokeDasharray="4 6" opacity="0.5"/>
+          </>
+        ) : (
+          <>
+            <path d={shieldPath} fill={T.ring} opacity="0.3" transform="scale(1.06)" style={{transformOrigin:"center"}}/>
+            <path d={shieldPath} fill={`url(#ring-${style})`} filter="url(#emblem-shadow)"/>
+            <path d={shieldPath} fill={`url(#bg-${style})`} transform="scale(0.92)" style={{transformOrigin:"center"}}/>
+          </>
+        )}
+
+        {/* 装飾（星・ハート等） */}
+        {decos.map((d,i)=>(
+          <text key={i} x={d.x} y={d.y} fontSize={d.s} textAnchor="middle" dominantBaseline="central" opacity="0.7">
+            {isCute ? pick(["♡","✿","⋆","♪","✧"],seedRng(`deco${i}${name}`)) : pick(["✦","⚜","☆","◈","✧"],seedRng(`deco${i}${name}`))}
+          </text>
+        ))}
+
+        {/* エンブレム中央 —— 犬アイコン */}
+        <text x={cx} y={cy-r*0.2} fontSize={r*0.55} textAnchor="middle" dominantBaseline="central">
+          {breed.emoji}
+        </text>
+
+        {/* 名前 */}
+        <text x={cx} y={cy+r*0.28} fontSize={Math.min(r*0.22, 22)} fontWeight="900" fill={T.text} textAnchor="middle"
+          fontFamily="'Kosugi Maru',sans-serif" letterSpacing="2">
+          {name}
+        </text>
+
+        {/* 属性ライン */}
+        <text x={cx} y={cy+r*0.5} fontSize={10} fill={T.accent} textAnchor="middle" fontFamily="'Kosugi Maru',sans-serif" fontWeight="700">
+          {elSym} {profile.element}の{profile.soul}
+        </text>
+
+        {/* 守護 */}
+        <text x={cx} y={cy+r*0.68} fontSize={8.5} fill={T.text} textAnchor="middle" opacity="0.7" fontFamily="'Kosugi Maru',sans-serif">
+          守護：{profile.guardian}
+        </text>
+
+        {/* ステータスバー */}
+        {[{label:"絆",val:profile.bondHint,y:cy+r*0.82},{label:"力",val:profile.power,y:cy+r*0.82+14}].map((s,i)=>(
+          <g key={i}>
+            <text x={cx-r*0.35} y={s.y} fontSize={7} fill={T.text} opacity="0.6" fontFamily="sans-serif">{s.label}</text>
+            <rect x={cx-r*0.25} y={s.y-5} width={r*0.5} height={5} rx={2.5} fill={isCute?"#f0d0e0":"#333"} opacity="0.4"/>
+            <rect x={cx-r*0.25} y={s.y-5} width={r*0.5*s.val/100} height={5} rx={2.5} fill={T.accent}/>
+            <text x={cx+r*0.3} y={s.y} fontSize={7} fill={T.accent} fontWeight="700" fontFamily="sans-serif">{s.val}</text>
+          </g>
+        ))}
+
+        {/* 上部犬種ラベル */}
+        {isCute ? (
+          <text x={cx} y={cy-r*0.72} fontSize={9} fill={T.accent} textAnchor="middle" fontWeight="700" fontFamily="'Kosugi Maru',sans-serif">
+            ♡ {breed.label} ♡
+          </text>
+        ) : (
+          <text x={cx} y={cy-r*0.72} fontSize={9} fill={T.accent} textAnchor="middle" fontWeight="700" fontFamily="'Kosugi Maru',sans-serif" letterSpacing="3">
+            — {breed.label} —
+          </text>
+        )}
+
+        {/* 底部 */}
+        <text x={cx} y={size-8} fontSize={6.5} fill={T.text} textAnchor="middle" opacity="0.35" fontFamily="sans-serif">
+          わんこはかぞく ✧ {breed.origin}
+        </text>
+      </svg>
+      {blurred && (
+        <div style={{position:"absolute",top:"50%",left:"50%",transform:"translate(-50%,-50%)",
+          background:"rgba(255,255,255,0.85)",borderRadius:16,padding:"12px 20px",textAlign:"center",
+          boxShadow:"0 4px 20px rgba(0,0,0,0.1)",whiteSpace:"nowrap"}}>
+          <div style={{fontSize:22}}>🔒</div>
+          <div style={{fontSize:12,fontWeight:700,color:"#4a3728",marginTop:2}}>プレミアムで解禁</div>
+        </div>
+      )}
+    </div>
+  );
 }
 
-/* ── Share ── */
-function doShare(){
-  if(navigator.share){
-    navigator.share({title:petName+'からのメッセージ',text:petName+'がメッセージをくれたよ！ #那須ハイランドパーク #うちの子メッセージ #わんこはかぞく'});
-  } else {
-    alert('このブラウザではシェア機能が利用できません。スクリーンショットでシェアしてね！');
-  }
+// ════════════════════════════════════════════════════════
+// ◆ つかみ「ひとことメッセージ」
+// ════════════════════════════════════════════════════════
+function generateHitokoto(name, breedId) {
+  const breed = DOG_BREEDS.find(b=>b.id===breedId)||DOG_BREEDS[0];
+  const rng = seedRng(`${name}-${breedId}-${new Date().toDateString()}`);
+  const msgs = [
+    `ねぇ、${name}のこと呼んだ？ …待ってたんだよ、ずっと。`,
+    `${name}はね、あなたの足音が世界で一番好き。`,
+    `今日も一緒にいてくれてありがとう。…おやつもね？`,
+    `あのね、${name}から大事なお知らせ。…だいすき。`,
+    `${name}の小さな願い——もうちょっとだけ、一緒にいて。`,
+    `知ってた？ ${name}が一番安心するのは、あなたの匂い。`,
+    `${name}はね、あなたが笑うと嬉しくてしっぽ振っちゃうの。`,
+    `いつも「おりこう」って言ってくれるの、ちゃんと聞いてるよ。`,
+    `散歩中にふと振り返るのはね、あなたがちゃんといるか確認してるの。`,
+    `${name}の日課——あなたが帰る方向を見つめること。`,
+  ];
+  return pick(msgs, rng);
 }
 
-/* ── Reset ── */
-function doReset(){
-  imageDataUrl=null; petName="";
-  document.getElementById('nameInput').value="";
-  document.getElementById('analyzeBtn').disabled=true;
-  document.getElementById('fileInput').value="";
-  goTo('scrWelcome');
+// ════════════════════════════════════════════════════════
+// ◆ フル診断AI
+// ════════════════════════════════════════════════════════
+async function generateFullAI(dog, mode, ownerYear) {
+  const breed = DOG_BREEDS.find(b=>b.id===dog.breed)||DOG_BREEDS[0];
+  const pers = PERSONALITIES.find(p=>p.id===dog.personality)||PERSONALITIES[0];
+  const age = dog.birthYear ? new Date().getFullYear()-parseInt(dog.birthYear) : "不明";
+  const ownerEto = ownerYear ? getEto(parseInt(ownerYear)) : "不明";
+  const dogEto = dog.birthYear ? getEto(parseInt(dog.birthYear)) : "不明";
+  const today = new Date();
+  const feat = `犬種:${breed.label}(${breed.size}) 名前:${dog.name} ${age}歳 ${dog.gender==="male"?"♂":"♀"} 性格:${pers.label} 毛色:${FUR_COLORS.find(c=>c.id===dog.furColor)?.label||"?"} 目:${EYE_TYPES.find(e=>e.id===dog.eyeType)?.label||"?"} 耳:${EAR_TYPES.find(e=>e.id===dog.earType)?.label||"?"} 尾:${TAIL_TYPES.find(t=>t.id===dog.tailType)?.label||"?"} 犬干支:${dogEto} 主干支:${ownerEto}`;
+  const prompts = {
+    message:`あなたは${dog.name}(${breed.label}・${pers.label})本人。飼い主に今の気持ちを一人称で。散歩,ごはん,日常を具体的に。${feat}`,
+    daily:`今日(${today.getMonth()+1}/${today.getDate()})の${dog.name}運勢。散歩運・食欲運・いたずら運・絆運★5段階＋ラッキーおやつ＋注意。${feat}`,
+    compatibility:`${dog.name}と飼い主の絆診断。相性%、干支相性、「絆の名前」、深めるアクション3つ。${feat}`,
+    feature:`見た目特徴から性格診断。毛色→性格、目→感情、耳→コミュ力、しっぽ→表現。犬相学的隠れ才能。${feat}`,
+    past_life:`${dog.name}と飼い主の前世物語。${breed.origin}の伝説ベース。再会の理由。${feat}`,
+    health:`${dog.name}(${breed.label}・${age}歳)の気持ちから健康アドバイス。ストレスサイン、季節ケア、気づいてほしいこと。犬視点で。${feat}`,
+    image_diag:`${dog.name}の写真を読み取り、表情・毛並み・目の輝き・体格・姿勢から性格と気持ちを診断。${feat} ※写真がある前提で、見た目の詳細分析をしてください。`,
+  };
+  try {
+    const r = await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,
+        messages:[{role:"user",content:`犬語翻訳師。100%日本語。犬種特性を反映。温かくユーモラス。絵文字適度。400〜600文字。\n\n${prompts[mode]}`}]})});
+    const d = await r.json();
+    return d.content?.map(c=>c.text||"").filter(Boolean).join("\n")||null;
+  } catch(e){return null;}
 }
+
+function generateFallback(dog, mode) {
+  const breed = DOG_BREEDS.find(b=>b.id===dog.breed)||DOG_BREEDS[0];
+  const pers = PERSONALITIES.find(p=>p.id===dog.personality)||PERSONALITIES[0];
+  const rng = seedRng(`${dog.name}-${mode}-${new Date().toDateString()}-fb`);
+  const m = {
+    message:[`ねぇねぇ！🐾\n\n${dog.name}だよ。今日もあなたの顔見れてうれしい！${pers.label}な${dog.name}だけど、ほんとはあなたのこと見てるんだよ。\n\n朝、あなたが起きる前からしっぽ振って待ってたの。${breed.label}ってね、${breed.trait}って言われるけど、${dog.name}にとってはあなたが世界で一番大切。\n\nお願い。${pick(["散歩もうちょっと長くして","おやつ増やして","もっとナデナデして"],rng)}ほしいな…えへへ🐕\n\nだいすき！`],
+    daily:[`🔮 ${dog.name}の今日の運勢\n\n🦴散歩運：${"★".repeat(Math.floor(rng()*2)+3)}${"☆".repeat(2-Math.floor(rng()*2))}\n🍖食欲運：${"★".repeat(Math.floor(rng()*2)+3)}${"☆".repeat(2-Math.floor(rng()*2))}\n😈いたずら運：${"★".repeat(Math.floor(rng()*3)+2)}${"☆".repeat(3-Math.floor(rng()*3))}\n💕絆運：${"★".repeat(Math.floor(rng()*2)+3)}${"☆".repeat(2-Math.floor(rng()*2))}\n\n${pers.label}な${dog.name}は今日${pick(["活発になりそう","甘えモード全開","冒険心くすぐられる一日"],rng)}！\n\n🦴ラッキーおやつ：${pick(["ささみジャーキー","さつまいも","りんご"],rng)}\n⚠️注意：${pick(["拾い食い注意","テンション上がりすぎ注意","おねだり攻撃注意"],rng)}`],
+    compatibility:[`💞 ${dog.name}とあなたの絆\n\n🌟絆度：${Math.floor(rng()*12)+87}%\n\n${breed.label}の「${breed.trait}」とあなたの愛情が織りなす絆は「${pick(["星が導いた赤いリード","千年の約束","魂のドッグラン"],rng)}」。\n\n感謝していること：\n🐾${pick(["毎日の散歩","おいしいごはん","安心できるお家"],rng)}\n🐾${pick(["頭なでてくれること","遊んでくれること","そばにいてくれること"],rng)}\n\n絆を深めるコツ：${pick(["目を見つめて3秒ゆっくり瞬き","新しい散歩コースを探検","手作りおやつ"],rng)}`],
+    feature:[`🔍 ${dog.name}の犬相診断\n\n毛色→「${pick(["穏やかで包容力がある","情熱的で愛情深い","気品があり知的"],rng)}」\n目→「${pick(["深い愛情を秘めている","好奇心の塊","甘え上手の秘密兵器"],rng)}」\n耳→「${pick(["空気を読む天才","リラックスの達人","警戒心と好奇心のバランス型"],rng)}」\nしっぽ→「${pick(["感情表現豊か","クールに見えてアツい","喜びを全身で表す"],rng)}」\n\n✨隠れた才能：${pick(["人の感情を読む天才","最高の癒し師","家族の絆を深める存在"],rng)}`],
+    past_life:[`🌀 前世の物語\n\n遠い昔、${breed.origin}の地に一匹の犬がいました。${pick(["城を守る勇敢な番犬","旅人を導く道先案内犬","子どもたちの守り神"],rng)}として敬われていました。\n\n${pick(["嵐の夜に迷い込んだ旅人","心に傷を負った若者"],rng)}と出会い、寄り添い続けました。「来世でもまた」と約束を交わし——${dog.name}は${breed.label}として生まれ変わり、あなたを見つけました🐾`],
+    health:[`🌿 ${dog.name}からの健康メッセージ\n\n${pers.label}な${dog.name}は「${pick(["もっと走りたい","お水飲みたい","静かに寝たい","ブラッシングして"],rng)}」と感じてるみたい。\n\n${breed.label}は${pick(["関節ケアが大切","皮膚チェックを","目のケアを忘れずに"],rng)}な犬種。\n\n${new Date().getMonth()+1}月は${pick(["温度変化に注意","水分補給をしっかり","毛のお手入れ時期"],rng)}。\n\nお願い：「${pick(["ゆっくり散歩もいいよ","ナデナデも嬉しいよ","一緒にゴロゴロしよ"],rng)}」🐕`],
+    image_diag:[`📸 ${dog.name}の写真診断\n\n表情から：「${pick(["とてもリラックスしている","飼い主への信頼が表情に","好奇心でいっぱい"],rng)}」\n毛並みから：「${pick(["健康状態良好のサイン","愛情たっぷりケアの証","自然体の美しさ"],rng)}」\n目の輝きから：「${pick(["深い知性を感じる","愛情に満ちた瞳","冒険心がキラキラ"],rng)}」\n\n総合診断：${dog.name}は${pick(["飼い主との絆がとても深い","心身ともに健やかな状態","幸せオーラ全開"],rng)}！\n\n✨写真から読み取れる隠れた才能：${pick(["カメラ映えの天才","癒しオーラの持ち主","場の空気を変える力"],rng)}`],
+  };
+  return pick(m[mode]||m.message, rng);
+}
+
+// ── SNS ──
+function doShare(platform,name,breedId,text){
+  const breed=DOG_BREEDS.find(b=>b.id===breedId);
+  const msg=`🐾 ${name}（${breed?.label}）からのメッセージ\n「${text.slice(0,60)}」\n\n#わんこはかぞく #那須ハイランドパーク #${breed?.label||"犬"} #犬占い`;
+  const enc=encodeURIComponent(msg),encUrl=encodeURIComponent(NASU_URL);
+  const links={x:`https://x.com/intent/tweet?text=${enc}&url=${encUrl}`,line:`https://social-plugins.line.me/lineit/share?url=${encUrl}&text=${enc}`,facebook:`https://www.facebook.com/sharer/sharer.php?u=${encUrl}&quote=${enc}`};
+  if(platform==="instagram"){try{navigator.clipboard?.writeText(`${msg}\n${NASU_URL}`);}catch(e){}return"clipboard";}
+  if(links[platform])window.open(links[platform],"_blank","noopener,noreferrer");return"opened";
+}
+
+// ════════════════════════════════════════════════════════
+// ◆ 課金モーダル（3段階）
+// ════════════════════════════════════════════════════════
+function PayModal({C,card,btnG,emblemStyle,setEmblemStyle,dogName,dogBreed,profile,onClose,onBuy}){
+  const [selTier,setSelTier]=useState("standard");
+  const tiers=[
+    {id:"light",label:"ライト",price:"¥300",priceNote:"1回限り",features:["フル診断1回","6種類から選択","詳細プロフィール入力"],badge:"🎫",color:"#4ca8c8",bg:"#f0f8ff"},
+    {id:"standard",label:"スタンダード",price:"¥500",priceNote:"おすすめ！",features:["全6メニュー使い放題","何度でも診断OK","SNSシェアカード"],badge:"⭐",color:"#e8963a",bg:"#fff8f0",popular:true},
+    {id:"premium",label:"プレミアム",price:"¥1,200",priceNote:"全部入り",features:["スタンダード全機能","📸 写真で性格診断","✨ 専用エンブレム生成"],badge:"👑",color:"#b8960c",bg:"linear-gradient(135deg,#fffdf5,#fff3d0)"},
+  ];
+  return(
+    <div style={{position:"fixed",top:0,left:0,right:0,bottom:0,background:"rgba(0,0,0,0.55)",zIndex:1000,display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"40px 16px",overflowY:"auto"}} onClick={onClose}>
+      <div style={{...card,maxWidth:400,width:"100%",textAlign:"center",position:"relative",padding:"24px 20px"}} onClick={e=>e.stopPropagation()}>
+        <button onClick={onClose} style={{position:"absolute",top:12,right:14,background:"none",border:"none",fontSize:20,cursor:"pointer",color:C.textLight}}>×</button>
+        <div style={{fontSize:36,marginBottom:4}}>👑</div>
+        <div style={{fontSize:20,fontWeight:800,marginBottom:2}}>フル診断を解禁</div>
+        <div style={{fontSize:12,color:C.textLight,marginBottom:16}}>プランを選んでください</div>
+
+        {/* プラン選択 */}
+        <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:16}}>
+          {tiers.map(t=>(
+            <div key={t.id} onClick={()=>setSelTier(t.id)} style={{
+              background:t.bg,borderRadius:14,padding:"14px 16px",cursor:"pointer",textAlign:"left",position:"relative",
+              border:selTier===t.id?`3px solid ${t.color}`:"2px solid rgba(74,55,40,0.08)",
+              boxShadow:selTier===t.id?`0 0 20px ${t.color}20`:"none",transition:"all 0.2s"}}>
+              {t.popular&&<div style={{position:"absolute",top:-8,right:12,background:t.color,color:"#fff",fontSize:10,fontWeight:700,padding:"2px 10px",borderRadius:10}}>人気No.1</div>}
+              <div style={{display:"flex",alignItems:"center",gap:10}}>
+                <span style={{fontSize:24}}>{t.badge}</span>
+                <div style={{flex:1}}>
+                  <div style={{fontSize:14,fontWeight:800,color:t.color}}>{t.label}</div>
+                  <div style={{fontSize:10,color:C.textLight}}>{t.priceNote}</div>
+                </div>
+                <div style={{fontSize:22,fontWeight:800,color:t.color}}>{t.price}</div>
+              </div>
+              <div style={{marginTop:8,display:"flex",flexWrap:"wrap",gap:"3px 12px"}}>
+                {t.features.map((f,i)=>(<div key={i} style={{fontSize:10,color:C.text}}>✓ {f}</div>))}
+              </div>
+              {selTier===t.id&&<div style={{position:"absolute",top:12,left:-1,width:4,height:"calc(100% - 24px)",background:t.color,borderRadius:2}}/>}
+            </div>
+          ))}
+        </div>
+
+        {/* エンブレムプレビュー（プレミアム選択時） */}
+        {selTier==="premium"&&profile&&(
+          <div style={{background:"linear-gradient(135deg,#fffdf5,#fff8e0)",borderRadius:14,padding:"14px",marginBottom:14,border:"1px solid #f0e0b0"}}>
+            <div style={{fontSize:12,fontWeight:700,color:"#b8960c",marginBottom:8}}>✨ {dogName}専用エンブレム プレビュー</div>
+            <div style={{display:"flex",justifyContent:"center",gap:8,marginBottom:8}}>
+              {[{id:"cute",label:"🌸 かわいい"},{id:"cool",label:"⚔️ かっこいい"}].map(s=>(
+                <button key={s.id} onClick={(e)=>{e.stopPropagation();setEmblemStyle(s.id);}} style={{
+                  border:emblemStyle===s.id?"2px solid #b8960c":"1px solid rgba(74,55,40,0.1)",borderRadius:10,
+                  padding:"4px 12px",fontSize:11,background:emblemStyle===s.id?"#fff3d0":"#fff",cursor:"pointer",fontFamily:"inherit",fontWeight:emblemStyle===s.id?700:400}}>
+                  {s.label}</button>
+              ))}
+            </div>
+            <div style={{display:"flex",justifyContent:"center"}}>
+              <DogEmblem name={dogName} breedId={dogBreed} profile={profile} style={emblemStyle} size={180} blurred={false}/>
+            </div>
+            <div style={{fontSize:10,color:C.textLight,marginTop:6}}>購入後、高解像度版をダウンロードできます</div>
+          </div>
+        )}
+
+        <button onClick={()=>onBuy(selTier)} style={{...btnG,width:"100%",padding:"16px",fontSize:17}}>
+          {tiers.find(t=>t.id===selTier)?.price} で購入する
+        </button>
+        <div style={{fontSize:10,color:C.textLight,marginTop:8}}>※ デモ版では購入ボタンで即解禁</div>
+      </div>
+    </div>
+  );
+}
+
+// ════════════════════════════════════════════════════════
+// ◆ メインApp
+// ════════════════════════════════════════════════════════
+function App() {
+  const [scr,setScr]=useState("top");
+  const [dogName,setDogName]=useState("");
+  const [dogBreed,setDogBreed]=useState("shiba");
+  const [hitokoto,setHitokoto]=useState("");
+  const [profile,setProfile]=useState(null);
+  const [emblemStyle,setEmblemStyle]=useState("cute"); // cute | cool
+  // 課金状態: null|"light"|"standard"|"premium"
+  const [plan,setPlan]=useState(null);
+  const [sharedBonus,setSharedBonus]=useState(false);
+  const [bonusUsed,setBonusUsed]=useState(false);
+  const [fade,setFade]=useState(false);
+  const [showPay,setShowPay]=useState(false);
+  const [copied,setCopied]=useState(false);
+  // フル診断
+  const [dog,setDog]=useState({name:"",breed:"shiba",personality:"genki",gender:"male",birthYear:"",
+    furColor:"cream",furType:"double",eyeType:"round",earType:"stand",tailType:"curl",photoData:null});
+  const [ownerYear,setOwnerYear]=useState("");
+  const [selMode,setSelMode]=useState(null);
+  const [fullResult,setFullResult]=useState("");
+  const [fullLoading,setFullLoading]=useState(false);
+  const fileRef=useRef(null);
+
+  useEffect(()=>{setFade(false);const t=setTimeout(()=>setFade(true),60);return()=>clearTimeout(t);},[scr]);
+  const nav=useCallback(s=>{setFade(false);setTimeout(()=>setScr(s),180);},[]);
+
+  const isPaid = plan !== null;
+  const isPremium = plan === "premium";
+  const isUnlimited = plan === "standard" || plan === "premium";
+
+  // 色
+  const C={bg:"#ffd900",bgLight:"#fff3b0",bgDark:"#e6c200",white:"#fff",text:"#4a3728",textLight:"#7a6652",
+    accent:"#e8563a",green:"#5daa3f",blue:"#3a8de8",pink:"#e85a8a",purple:"#8a5ae8",
+    card:"rgba(255,255,255,0.94)",cardBorder:"rgba(74,55,40,0.1)"};
+  const wrap={minHeight:"100vh",fontFamily:"'Kosugi Maru','M PLUS Rounded 1c',sans-serif",
+    color:C.text,background:`linear-gradient(180deg,${C.bg} 0%,${C.bgLight} 100%)`,opacity:fade?1:0,transition:"opacity 0.3s"};
+  const inner={maxWidth:460,margin:"0 auto",padding:"0 16px 80px"};
+  const card={background:C.card,borderRadius:20,border:`1px solid ${C.cardBorder}`,padding:"20px",boxShadow:"0 4px 24px rgba(74,55,40,0.08)"};
+  const pawBg={backgroundImage:`url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Ctext x='10' y='40' font-size='30' opacity='0.04'%3E🐾%3C/text%3E%3C/svg%3E")`,backgroundRepeat:"repeat"};
+  const btnP={border:`2px solid ${C.accent}`,borderRadius:14,background:C.accent,color:"#fff",cursor:"pointer",fontFamily:"inherit",fontWeight:700,boxShadow:"0 4px 12px rgba(232,86,58,0.3)"};
+  const btnS={border:"2px solid rgba(74,55,40,0.15)",borderRadius:14,background:C.white,color:C.text,cursor:"pointer",fontFamily:"inherit",fontWeight:600};
+  const btnG={border:"2px solid #b8960c",borderRadius:14,color:"#fff",cursor:"pointer",fontFamily:"inherit",fontWeight:700,
+    background:"linear-gradient(135deg,#e6b800,#d4a000,#c89400)",boxShadow:"0 4px 16px rgba(200,148,0,0.4)"};
+  const BackBtn=({to})=>(<button onClick={()=>nav(to)} style={{background:"none",border:"none",color:C.textLight,cursor:"pointer",fontSize:14,padding:"18px 0",fontFamily:"inherit"}}>← 戻る</button>);
+  const SNSBar=({text})=>(<div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8}}>
+    {[{id:"x",label:"X",bg:"#000",icon:"𝕏"},{id:"line",label:"LINE",bg:"#06C755",icon:"💬"},{id:"facebook",label:"FB",bg:"#1877f2",icon:"f"},{id:"instagram",label:"Insta",bg:"linear-gradient(45deg,#f09433,#dc2743,#bc1888)",icon:"📷"}].map(s=>(
+      <button key={s.id} onClick={()=>{const r=doShare(s.id,dogName||dog.name,dogBreed||dog.breed,text);if(r==="clipboard"){setCopied(true);setTimeout(()=>setCopied(false),2000);}setSharedBonus(true);}}
+        style={{border:"none",borderRadius:10,background:s.bg,color:"#fff",padding:"10px 4px",fontSize:11,textAlign:"center",cursor:"pointer",fontFamily:"inherit",fontWeight:600}}>
+        <div style={{fontSize:16}}>{s.icon}</div><div style={{marginTop:2}}>{s.label}</div>
+      </button>))}
+  </div>);
+
+  const runFortune = useCallback(async(m)=>{
+    setSelMode(m);setFullResult("");setFullLoading(true);nav("full_result");
+    const ai=await generateFullAI(dog,m,ownerYear);
+    setFullResult(ai||generateFallback(dog,m));setFullLoading(false);
+  },[dog,ownerYear,nav]);
+
+  // ════════════════════════════════════════════════════
+  // TOP
+  // ════════════════════════════════════════════════════
+  if(scr==="top") return (
+    <div style={{...wrap,...pawBg}}><div style={inner}>
+      <div style={{textAlign:"center",paddingTop:40,paddingBottom:16}}>
+        <img src={LOGO_B64} alt="わんこはかぞく" style={{width:"88%",maxWidth:360,height:"auto",filter:"drop-shadow(0 4px 12px rgba(74,55,40,0.15))"}}/>
+        <div style={{fontSize:13,color:C.textLight,fontWeight:500,marginTop:8}}>🐾 うちの子からのメッセージ 🐾</div>
+      </div>
+      <div style={{...card,textAlign:"center",marginBottom:16,position:"relative",overflow:"hidden"}}>
+        <div style={{position:"absolute",top:0,left:0,right:0,height:4,background:`linear-gradient(90deg,#e8563a,#ffd900,#5daa3f,#3a8de8,#e85a8a)`}}/>
+        <div style={{fontSize:48,marginBottom:8,marginTop:4}}>🐕</div>
+        <div style={{fontSize:18,fontWeight:800,color:C.accent,marginBottom:4}}>わんこの名前を入れるだけ！</div>
+        <div style={{fontSize:13,color:C.textLight,lineHeight:1.8}}>愛犬が伝えたい「ひとこと」を<br/>無料でお届け</div>
+      </div>
+      <button onClick={()=>nav("free_input")} style={{...btnP,width:"100%",padding:"18px",fontSize:18}}>🌟 無料でためしてみる！</button>
+      {isPaid && <button onClick={()=>nav("full_input")} style={{...btnG,width:"100%",padding:"16px",fontSize:16,marginTop:10}}>👑 フル診断モードへ</button>}
+      <div style={{marginTop:28,textAlign:"center"}}>
+        <a href={NASU_URL} target="_blank" rel="noopener noreferrer" style={{fontSize:12,color:C.textLight,textDecoration:"none"}}>🏔️ 那須ハイランドパーク公式サイト →</a>
+      </div>
+    </div></div>
+  );
+
+  // ════════════════════════════════════════════════════
+  // FREE INPUT
+  // ════════════════════════════════════════════════════
+  if(scr==="free_input"){const ok=dogName.trim().length>0;return(
+    <div style={{...wrap,...pawBg}}><div style={inner}>
+      <BackBtn to="top"/>
+      <div style={{textAlign:"center",marginBottom:16}}>
+        <div style={{fontSize:42}}>🐕</div>
+        <h2 style={{fontSize:20,fontWeight:800,margin:"4px 0"}}>名前と犬種だけ！</h2>
+        <div style={{fontSize:12,color:C.textLight}}>10秒でできる無料おためし</div>
+      </div>
+      <div style={card}>
+        <div style={{marginBottom:18}}>
+          <label style={{display:"block",fontSize:14,fontWeight:700,marginBottom:6}}>🐾 わんこの名前</label>
+          <input type="text" value={dogName} placeholder="例：ポチ、モモ、レオ..."
+            onChange={e=>setDogName(e.target.value)}
+            style={{width:"100%",padding:"14px",fontSize:18,background:"#fffef5",border:"2px solid #e8e0d0",borderRadius:14,color:C.text,outline:"none",fontFamily:"inherit",boxSizing:"border-box",textAlign:"center",fontWeight:700}}/>
+        </div>
+        <label style={{display:"block",fontSize:14,fontWeight:700,marginBottom:8}}>🦴 犬種</label>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6,maxHeight:220,overflowY:"auto",padding:2}}>
+          {DOG_BREEDS.map(b=>(
+            <button key={b.id} onClick={()=>setDogBreed(b.id)} style={{...btnS,padding:"8px 2px",fontSize:10,textAlign:"center",
+              background:dogBreed===b.id?"#fff3d0":"#fff",borderColor:dogBreed===b.id?C.bgDark:"rgba(74,55,40,0.08)"}}>
+              <div style={{fontSize:20}}>{b.emoji}</div>
+              <div style={{marginTop:1,lineHeight:1.2,fontWeight:dogBreed===b.id?700:400}}>{b.label}</div>
+            </button>))}
+        </div>
+      </div>
+      <button onClick={()=>{if(!ok)return;const p=calcProfile(dogName,dogBreed);setProfile(p);setHitokoto(generateHitokoto(dogName,dogBreed));setDog(d=>({...d,name:dogName,breed:dogBreed}));nav("free_result");}}
+        disabled={!ok} style={{...btnP,width:"100%",padding:"16px",fontSize:17,marginTop:14,opacity:ok?1:0.4,cursor:ok?"pointer":"not-allowed"}}>
+        🐾 メッセージを受け取る！
+      </button>
+    </div></div>
+  );}
+
+  // ════════════════════════════════════════════════════
+  // FREE RESULT — ひとこと＋エンブレムチラ見せ＋課金導線
+  // ════════════════════════════════════════════════════
+  if(scr==="free_result" && profile){const breed=DOG_BREEDS.find(b=>b.id===dogBreed);const canBonus=sharedBonus&&!bonusUsed;return(
+    <div style={{...wrap,...pawBg}}><div style={inner}>
+      <BackBtn to="free_input"/>
+      {/* ひとことカード */}
+      <div style={{...card,textAlign:"center",marginBottom:16,position:"relative",overflow:"hidden"}}>
+        <div style={{position:"absolute",top:0,left:0,right:0,height:4,background:`linear-gradient(90deg,${C.accent},${C.bg},${C.green})`}}/>
+        <div style={{fontSize:48,marginTop:8,marginBottom:4}}>{breed?.emoji}</div>
+        <div style={{fontSize:22,fontWeight:800}}>{dogName}</div>
+        <div style={{fontSize:12,color:C.textLight,marginBottom:14}}>{breed?.label}</div>
+        <div style={{background:"linear-gradient(135deg,#fffbf0,#fff8e0)",border:"2px solid #f0e0b0",borderRadius:16,padding:"20px 18px",position:"relative"}}>
+          <div style={{position:"absolute",top:-12,left:"50%",transform:"translateX(-50%)",background:"#fff",padding:"2px 12px",borderRadius:10,fontSize:11,color:C.accent,fontWeight:700,border:"1px solid #f0e0b0"}}>💌 ひとことメッセージ</div>
+          <div style={{fontSize:17,fontWeight:600,lineHeight:1.9,color:C.text,marginTop:4}}>{hitokoto}</div>
+        </div>
+        <div style={{display:"flex",justifyContent:"center",gap:16,fontSize:12,color:C.textLight,marginTop:12}}>
+          <span>属性：<b style={{color:C.accent}}>{profile.element}</b></span>
+          <span>絆度：<b style={{color:C.accent}}>{profile.bondHint}%</b></span>
+        </div>
+      </div>
+
+      {/* ★ エンブレムチラ見せ ★ */}
+      <div style={{...card,textAlign:"center",marginBottom:16,position:"relative",overflow:"hidden",background:"linear-gradient(135deg,#fffdf5,#fff8e8)"}}>
+        <div style={{fontSize:14,fontWeight:800,color:"#b8960c",marginBottom:4}}>✨ {dogName}専用エンブレム ✨</div>
+        <div style={{fontSize:11,color:C.textLight,marginBottom:12}}>診断結果から生成される世界に一つだけの紋章</div>
+        {/* スタイル選択プレビュー */}
+        <div style={{display:"flex",justifyContent:"center",gap:12,marginBottom:12}}>
+          {[{id:"cute",label:"かわいい系",emoji:"🌸"},{id:"cool",label:"かっこいい系",emoji:"⚔️"}].map(s=>(
+            <button key={s.id} onClick={()=>setEmblemStyle(s.id)} style={{
+              ...btnS,padding:"8px 16px",fontSize:12,background:emblemStyle===s.id?"#fff3d0":"#fff",
+              borderColor:emblemStyle===s.id?"#b8960c":"rgba(74,55,40,0.1)",borderWidth:emblemStyle===s.id?2:1}}>
+              {s.emoji} {s.label}
+            </button>
+          ))}
+        </div>
+        {/* ぼかしエンブレム */}
+        <DogEmblem name={dogName} breedId={dogBreed} profile={profile} style={emblemStyle} size={240} blurred={true}/>
+        <div style={{marginTop:10,fontSize:12,color:"#b8960c",fontWeight:700}}>
+          🔒 プレミアムプランで世界に一つのエンブレムを入手！
+        </div>
+      </div>
+
+      {/* フル診断チラ見せ */}
+      <div style={{...card,position:"relative",overflow:"hidden",marginBottom:16}}>
+        <div style={{fontSize:14,fontWeight:700,marginBottom:8}}>🔮 {dogName}のフル診断（6種類＋α）</div>
+        {FULL_MODES.slice(0,3).map((m,i)=>(
+          <div key={m.id} style={{display:"flex",alignItems:"center",gap:10,padding:"7px 0",borderBottom:i<2?"1px solid rgba(74,55,40,0.06)":"none"}}>
+            <span style={{fontSize:20}}>{m.icon}</span><div><div style={{fontSize:12,fontWeight:600}}>{m.label}</div><div style={{fontSize:10,color:C.textLight}}>{m.desc}</div></div>
+          </div>
+        ))}
+        <div style={{position:"relative",height:70,overflow:"hidden",marginTop:4}}>
+          {FULL_MODES.slice(3).map(m=>(<div key={m.id} style={{display:"flex",alignItems:"center",gap:10,padding:"6px 0"}}><span style={{fontSize:20}}>{m.icon}</span><div style={{fontSize:12,fontWeight:600}}>{m.label}</div></div>))}
+          <div style={{position:"absolute",top:0,left:0,right:0,bottom:0,background:"linear-gradient(180deg,transparent 0%,rgba(255,255,255,0.95) 50%,#fff 100%)"}}/>
+        </div>
+        {/* 画像診断チラ見せ */}
+        <div style={{display:"flex",alignItems:"center",gap:10,padding:"8px 0",marginTop:4,borderTop:"1px solid rgba(74,55,40,0.06)"}}>
+          <span style={{fontSize:20}}>📸</span>
+          <div>
+            <div style={{fontSize:12,fontWeight:600}}>写真で性格診断<span style={{fontSize:10,color:"#b8960c",marginLeft:6,fontWeight:700}}>👑 PREMIUM</span></div>
+            <div style={{fontSize:10,color:C.textLight}}>わんこの写真から表情・毛並み・目を分析</div>
+          </div>
+        </div>
+        <button onClick={()=>setShowPay(true)} style={{...btnG,padding:"14px",fontSize:15,width:"100%",marginTop:10}}>👑 フル診断を解禁する</button>
+      </div>
+
+      {/* シェアで+1回 */}
+      {!sharedBonus&&(<div style={{...card,marginBottom:16,textAlign:"center",background:"linear-gradient(135deg,#fff8e0,#fff3d0)"}}>
+        <div style={{fontSize:14,fontWeight:700,color:C.accent,marginBottom:6}}>📢 シェアで＋1回おためし無料！</div>
+        <div style={{fontSize:12,color:C.textLight,marginBottom:10}}>SNSシェアで好きな診断を1回無料体験</div>
+        <SNSBar text={hitokoto}/>
+        {copied&&<div style={{marginTop:6,fontSize:11,color:C.green,fontWeight:700}}>✅ コピーしました！</div>}
+      </div>)}
+      {canBonus&&(<div style={{...card,marginBottom:16,textAlign:"center",background:"linear-gradient(135deg,#e8f5e0,#d4efc8)"}}>
+        <div style={{fontSize:14,fontWeight:700,color:C.green,marginBottom:6}}>🎉 シェアありがとう！</div>
+        <div style={{fontSize:12,color:C.textLight,marginBottom:10}}>好きな診断を1回おためし</div>
+        <button onClick={()=>{setBonusUsed(true);nav("bonus_select");}} style={{...btnS,padding:"14px 24px",fontSize:15,borderColor:C.green,color:C.green}}>🎁 ボーナス診断を使う</button>
+      </div>)}
+      {sharedBonus&&bonusUsed&&<div style={{textAlign:"center",fontSize:12,color:C.textLight,marginBottom:16}}>✅ シェアボーナスは使用済み</div>}
+
+      {/* 課金モーダル */}
+      {showPay&&<PayModal C={C} card={card} btnG={btnG} emblemStyle={emblemStyle} setEmblemStyle={setEmblemStyle}
+        dogName={dogName} dogBreed={dogBreed} profile={profile}
+        onClose={()=>setShowPay(false)}
+        onBuy={(p)=>{setPlan(p);setShowPay(false);setDog(d=>({...d,name:dogName,breed:dogBreed}));nav("full_input");}}/>}
+    </div></div>
+  );}
+
+  // ════════════════════════════════════════════════════
+  // BONUS SELECT
+  // ════════════════════════════════════════════════════
+  if(scr==="bonus_select"){const breed=DOG_BREEDS.find(b=>b.id===dog.breed);return(
+    <div style={{...wrap,...pawBg}}><div style={inner}>
+      <BackBtn to="free_result"/>
+      <div style={{textAlign:"center",marginBottom:16}}>
+        <div style={{fontSize:36}}>{breed?.emoji}</div>
+        <div style={{fontSize:18,fontWeight:800}}>{dog.name} — ボーナス診断</div>
+        <div style={{display:"inline-block",marginTop:6,padding:"4px 12px",borderRadius:20,background:"#e8f5e0",fontSize:11,color:C.green,fontWeight:700}}>🎁 シェアボーナス</div>
+      </div>
+      <div style={{display:"flex",flexDirection:"column",gap:10}}>
+        {FULL_MODES.map(m=>(
+          <button key={m.id} onClick={()=>runFortune(m.id)} style={{...card,cursor:"pointer",display:"flex",alignItems:"center",gap:12,textAlign:"left",padding:"14px 16px",position:"relative",overflow:"hidden"}}>
+            <div style={{position:"absolute",left:0,top:0,bottom:0,width:4,background:m.color}}/>
+            <span style={{fontSize:26}}>{m.icon}</span><div><div style={{fontSize:13,fontWeight:700}}>{m.label}</div><div style={{fontSize:11,color:C.textLight}}>{m.desc}</div></div>
+            <div style={{marginLeft:"auto",fontSize:16,color:C.textLight}}>›</div>
+          </button>))}
+      </div>
+    </div></div>
+  );}
+
+  // ════════════════════════════════════════════════════
+  // FULL INPUT (有料版)
+  // ════════════════════════════════════════════════════
+  if(scr==="full_input"){return(
+    <div style={{...wrap,...pawBg}}><div style={inner}>
+      <BackBtn to="top"/>
+      <div style={{textAlign:"center",marginBottom:12}}>
+        <div style={{display:"inline-block",padding:"4px 14px",borderRadius:20,background:"linear-gradient(135deg,#e6b800,#c89400)",fontSize:12,color:"#fff",fontWeight:700,marginBottom:6}}>
+          👑 {plan==="premium"?"プレミアム":plan==="standard"?"スタンダード":"ライト"}
+        </div>
+        <h2 style={{fontSize:20,fontWeight:800,margin:"0 0 2px"}}>詳細プロフィール</h2>
+      </div>
+      <div style={card}>
+        <div style={{display:"grid",gridTemplateColumns:"2fr 1fr",gap:10,marginBottom:14}}>
+          <div>
+            <label style={{display:"block",fontSize:12,fontWeight:700,marginBottom:4}}>名前</label>
+            <input type="text" value={dog.name} onChange={e=>setDog(d=>({...d,name:e.target.value}))}
+              style={{width:"100%",padding:"11px",fontSize:15,background:"#fffef5",border:"2px solid #e8e0d0",borderRadius:10,color:C.text,outline:"none",fontFamily:"inherit",boxSizing:"border-box",fontWeight:600}}/>
+          </div>
+          <div>
+            <label style={{display:"block",fontSize:12,fontWeight:700,marginBottom:4}}>性別</label>
+            <div style={{display:"flex",gap:4}}>
+              {["male","female"].map(g=><button key={g} onClick={()=>setDog(d=>({...d,gender:g}))} style={{...btnS,flex:1,padding:"10px 0",fontSize:13,background:dog.gender===g?(g==="male"?"#e0f0ff":"#ffe0f0"):"#fff",borderColor:dog.gender===g?"rgba(74,55,40,0.25)":"rgba(74,55,40,0.08)"}}>{g==="male"?"♂":"♀"}</button>)}
+            </div>
+          </div>
+        </div>
+        {/* 犬種 */}
+        <div style={{marginBottom:14}}>
+          <label style={{display:"block",fontSize:12,fontWeight:700,marginBottom:6}}>犬種</label>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:5,maxHeight:160,overflowY:"auto"}}>
+            {DOG_BREEDS.map(b=>(<button key={b.id} onClick={()=>setDog(d=>({...d,breed:b.id}))} style={{...btnS,padding:"5px 2px",fontSize:9,textAlign:"center",background:dog.breed===b.id?"#fff3d0":"#fff",borderColor:dog.breed===b.id?C.bgDark:"rgba(74,55,40,0.06)"}}>
+              <div style={{fontSize:16}}>{b.emoji}</div><div style={{fontWeight:dog.breed===b.id?700:400}}>{b.label}</div></button>))}
+          </div>
+        </div>
+        {/* 性格 */}
+        <div style={{marginBottom:14}}>
+          <label style={{display:"block",fontSize:12,fontWeight:700,marginBottom:6}}>性格</label>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:5}}>
+            {PERSONALITIES.map(p=>(<button key={p.id} onClick={()=>setDog(d=>({...d,personality:p.id}))} style={{...btnS,padding:"5px 2px",fontSize:9,textAlign:"center",background:dog.personality===p.id?"#fff3d0":"#fff",borderColor:dog.personality===p.id?C.bgDark:"rgba(74,55,40,0.06)"}}>
+              <div style={{fontSize:14}}>{p.icon}</div><div style={{fontWeight:dog.personality===p.id?700:400}}>{p.label}</div></button>))}
+          </div>
+        </div>
+        {/* 見た目パーツ */}
+        {[{l:"毛色",k:"furColor",o:FUR_COLORS,r:c=><><div style={{width:18,height:18,borderRadius:9,background:c.hex,border:"1px solid rgba(0,0,0,0.1)",display:"inline-block",verticalAlign:"middle"}}/> <span style={{fontSize:9}}>{c.label}</span></>},
+          {l:"毛質",k:"furType",o:FUR_TYPES,r:t=>t.label},{l:"目",k:"eyeType",o:EYE_TYPES,r:e=>e.label},
+          {l:"耳",k:"earType",o:EAR_TYPES,r:e=>e.label},{l:"しっぽ",k:"tailType",o:TAIL_TYPES,r:t=>t.label}
+        ].map(({l,k,o,r})=>(<div key={k} style={{marginBottom:10}}>
+          <label style={{display:"block",fontSize:12,fontWeight:700,marginBottom:5}}>{l}</label>
+          <div style={{display:"flex",flexWrap:"wrap",gap:4}}>
+            {o.map(x=>(<button key={x.id} onClick={()=>setDog(d=>({...d,[k]:x.id}))} style={{...btnS,padding:"5px 8px",fontSize:10,background:dog[k]===x.id?"#fff3d0":"#fff",borderColor:dog[k]===x.id?C.bgDark:"rgba(74,55,40,0.06)"}}>{r(x)}</button>))}
+          </div></div>))}
+        {/* 写真アップロード（プレミアム） */}
+        {isPremium&&(<div style={{marginBottom:10,padding:"12px",background:"linear-gradient(135deg,#fffbf0,#fff3d0)",borderRadius:12,border:"1px solid #e6b800"}}>
+          <label style={{display:"block",fontSize:12,fontWeight:700,marginBottom:6}}>📸 わんこの写真 <span style={{color:"#b8960c"}}>PREMIUM</span></label>
+          <div onClick={()=>fileRef.current?.click()} style={{width:90,height:90,margin:"0 auto",borderRadius:45,
+            background:dog.photoData?`url(${dog.photoData}) center/cover`:"#fffef5",border:"3px dashed #e0d0a0",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontSize:dog.photoData?0:30,overflow:"hidden"}}>
+            {!dog.photoData&&"🐕"}</div>
+          <input ref={fileRef} type="file" accept="image/*" onChange={e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=ev=>setDog(d=>({...d,photoData:ev.target.result}));r.readAsDataURL(f);}} style={{display:"none"}}/>
+          <div style={{fontSize:10,color:C.textLight,marginTop:4,textAlign:"center"}}>タップして写真追加</div>
+        </div>)}
+        {/* 生まれ年 */}
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+          <div><label style={{display:"block",fontSize:12,fontWeight:700,marginBottom:4}}>わんこの生まれ年</label>
+            <input type="number" value={dog.birthYear} placeholder="2020" onChange={e=>setDog(d=>({...d,birthYear:e.target.value}))} style={{width:"100%",padding:"10px",fontSize:14,background:"#fffef5",border:"2px solid #e8e0d0",borderRadius:10,color:C.text,outline:"none",fontFamily:"inherit",boxSizing:"border-box"}}/></div>
+          <div><label style={{display:"block",fontSize:12,fontWeight:700,marginBottom:4}}>飼い主の生まれ年</label>
+            <input type="number" value={ownerYear} placeholder="1985" onChange={e=>setOwnerYear(e.target.value)} style={{width:"100%",padding:"10px",fontSize:14,background:"#fffef5",border:"2px solid #e8e0d0",borderRadius:10,color:C.text,outline:"none",fontFamily:"inherit",boxSizing:"border-box"}}/></div>
+        </div>
+      </div>
+      <button onClick={()=>{setProfile(calcProfile(dog.name,dog.breed));nav("full_select");}} style={{...btnG,width:"100%",padding:"16px",fontSize:16,marginTop:14}}>👑 占いメニューへ</button>
+    </div></div>
+  );}
+
+  // ════════════════════════════════════════════════════
+  // FULL SELECT
+  // ════════════════════════════════════════════════════
+  if(scr==="full_select"){const breed=DOG_BREEDS.find(b=>b.id===dog.breed);return(
+    <div style={{...wrap,...pawBg}}><div style={inner}>
+      <BackBtn to="full_input"/>
+      <div style={{textAlign:"center",marginBottom:16}}>
+        <div style={{display:"inline-block",padding:"3px 12px",borderRadius:20,background:"linear-gradient(135deg,#e6b800,#c89400)",fontSize:11,color:"#fff",fontWeight:700,marginBottom:6}}>👑 {isPremium?"プレミアム":isUnlimited?"スタンダード":"ライト"}</div>
+        <div style={{fontSize:36}}>{breed?.emoji}</div>
+        <div style={{fontSize:20,fontWeight:800}}>{dog.name}</div>
+        <div style={{fontSize:12,color:C.textLight}}>{breed?.label}・{PERSONALITIES.find(p=>p.id===dog.personality)?.label}</div>
+      </div>
+      <div style={{display:"flex",flexDirection:"column",gap:10}}>
+        {FULL_MODES.map(m=>(<button key={m.id} onClick={()=>runFortune(m.id)} style={{...card,cursor:"pointer",display:"flex",alignItems:"center",gap:12,textAlign:"left",padding:"14px 16px",position:"relative",overflow:"hidden"}}>
+          <div style={{position:"absolute",left:0,top:0,bottom:0,width:4,background:m.color}}/>
+          <span style={{fontSize:26}}>{m.icon}</span><div><div style={{fontSize:13,fontWeight:700}}>{m.label}</div><div style={{fontSize:11,color:C.textLight}}>{m.desc}</div></div>
+          <div style={{marginLeft:"auto",fontSize:16,color:C.textLight}}>›</div>
+        </button>))}
+        {/* 画像診断（プレミアム限定） */}
+        {isPremium&&(<button onClick={()=>runFortune("image_diag")} style={{...card,cursor:"pointer",display:"flex",alignItems:"center",gap:12,textAlign:"left",padding:"14px 16px",position:"relative",overflow:"hidden",background:"linear-gradient(135deg,#fffdf5,#fff8e8)",border:"2px solid #e6b800"}}>
+          <div style={{position:"absolute",left:0,top:0,bottom:0,width:4,background:"#e6b800"}}/>
+          <span style={{fontSize:26}}>📸</span>
+          <div><div style={{fontSize:13,fontWeight:700}}>写真で性格診断 <span style={{fontSize:10,color:"#b8960c"}}>PREMIUM</span></div><div style={{fontSize:11,color:C.textLight}}>写真から表情・毛並み・目を分析</div></div>
+          <div style={{marginLeft:"auto",fontSize:16,color:C.textLight}}>›</div>
+        </button>)}
+      </div>
+      {/* エンブレム表示（プレミアム） */}
+      {isPremium&&profile&&(<div style={{...card,textAlign:"center",marginTop:16}}>
+        <div style={{fontSize:14,fontWeight:800,color:"#b8960c",marginBottom:8}}>✨ {dog.name}専用エンブレム</div>
+        <div style={{display:"flex",justifyContent:"center",gap:10,marginBottom:12}}>
+          {[{id:"cute",label:"🌸 かわいい"},{id:"cool",label:"⚔️ かっこいい"}].map(s=>(
+            <button key={s.id} onClick={()=>setEmblemStyle(s.id)} style={{...btnS,padding:"6px 14px",fontSize:12,background:emblemStyle===s.id?"#fff3d0":"#fff",borderColor:emblemStyle===s.id?"#b8960c":"rgba(74,55,40,0.1)"}}>{s.label}</button>
+          ))}
+        </div>
+        <DogEmblem name={dog.name} breedId={dog.breed} profile={profile} style={emblemStyle} size={260}/>
+      </div>)}
+    </div></div>
+  );}
+
+  // ════════════════════════════════════════════════════
+  // FULL RESULT
+  // ════════════════════════════════════════════════════
+  if(scr==="full_result"){const mi=FULL_MODES.find(m=>m.id===selMode)||(selMode==="image_diag"?{icon:"📸",label:"写真で性格診断",desc:"写真から分析",color:"#e6b800"}:null);const breed=DOG_BREEDS.find(b=>b.id===dog.breed);const backTo=isPaid?"full_select":"free_result";return(
+    <div style={{...wrap,...pawBg}}><div style={inner}>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+        <BackBtn to={backTo}/><img src={LOGO_B64} alt="わんこはかぞく" style={{height:26,opacity:0.6}}/>
+      </div>
+      <div style={{textAlign:"center",marginBottom:12}}>
+        <div style={{fontSize:36}}>{breed?.emoji}</div>
+        <div style={{fontSize:18,fontWeight:800}}>{dog.name}の診断結果</div>
+      </div>
+      {/* 属性カード */}
+      {profile&&<div style={{...card,marginBottom:14,position:"relative",overflow:"hidden"}}>
+        <div style={{position:"absolute",top:0,left:0,right:0,height:4,background:`linear-gradient(90deg,${C.accent},${C.bg},${C.green},${C.blue},${C.pink})`}}/>
+        <div style={{fontSize:12,fontWeight:700,color:C.accent,marginBottom:6,marginTop:4}}>🐾 プロフィール</div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"4px 14px",fontSize:12}}>
+          <div><span style={{color:C.textLight}}>犬種：</span>{breed?.label}</div>
+          <div><span style={{color:C.textLight}}>属性：</span>{profile.element}</div>
+          <div><span style={{color:C.textLight}}>守護：</span>{profile.guardian}</div>
+          <div><span style={{color:C.textLight}}>魂：</span>{profile.soul}</div>
+        </div>
+      </div>}
+      {/* 結果 */}
+      <div style={{...card,marginBottom:14,position:"relative",overflow:"hidden"}}>
+        <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:12}}>
+          <span style={{fontSize:26}}>{mi?.icon}</span>
+          <div><div style={{fontSize:15,fontWeight:700}}>{mi?.label}</div><div style={{fontSize:11,color:C.textLight}}>{mi?.desc}</div></div>
+        </div>
+        {fullLoading?(<div style={{textAlign:"center",padding:"32px 0"}}>
+          <div style={{fontSize:44,animation:"wag 0.6s ease-in-out infinite alternate"}}>🐕</div>
+          <div style={{color:C.textLight,marginTop:10,fontSize:13}}>{dog.name}の声を聴いています...</div>
+          <style>{`@keyframes wag{0%{transform:rotate(-10deg)}100%{transform:rotate(10deg)}}`}</style>
+        </div>):(<div style={{fontSize:14,lineHeight:2,whiteSpace:"pre-wrap"}}>{fullResult}</div>)}
+      </div>
+      {!fullLoading&&fullResult&&<>
+        <div style={{...card,marginBottom:14,textAlign:"center"}}>
+          <div style={{fontSize:13,fontWeight:700,marginBottom:8}}>📢 結果をシェア</div>
+          <SNSBar text={fullResult}/>
+          {copied&&<div style={{marginTop:6,fontSize:11,color:C.green,fontWeight:700}}>✅ コピーしました！</div>}
+        </div>
+        <div style={{display:"flex",gap:10}}>
+          <button onClick={()=>nav(backTo)} style={{...btnS,flex:1,padding:"12px",fontSize:13}}>🔮 別の占い</button>
+          {isUnlimited&&<button onClick={()=>runFortune(selMode)} style={{...btnS,flex:1,padding:"12px",fontSize:13}}>🔄 もう一度</button>}
+        </div>
+      </>}
+      <div style={{marginTop:14,textAlign:"center",fontSize:11,color:C.textLight}}>
+        <a href={NASU_URL} target="_blank" rel="noopener noreferrer" style={{color:C.textLight,textDecoration:"none"}}>わんこはかぞく in 那須ハイランドパーク 🐾</a>
+      </div>
+    </div></div>
+  );}
+
+  return null;
+}
+
+ReactDOM.render(<App />, document.getElementById('root'));
 </script>
 </body>
 </html>
